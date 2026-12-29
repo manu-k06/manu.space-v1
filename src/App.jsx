@@ -1,31 +1,33 @@
-import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
-import { Layout } from './components/Layout';
-import { Home } from './pages/Home';
-import { About } from './pages/About';
-import { Journey } from './pages/Journey';
+import React, { useEffect } from 'react';
+import { startScrolling } from './core/scroll';
+import { layoutStyle } from './core/timeline.mjs';
+import { Flight } from './components/Flight';
 import { Projects } from './pages/Projects';
+import { About } from './pages/About';
 import { Contact } from './pages/Contact';
 
-/**
- * Main Application Component.
- * 
- * Demonstrates React Router v6:
- * - Nested routing with Layout
- * - Route path matching
- * - Fallback redirection for unknown paths
- */
+function initialSection() {
+  const path = location.pathname.slice(1).replace(/\/$/, '');
+  const section = location.hash.slice(1) || (path === 'projects' ? 'work' : path);
+  return section === 'journey' ? 'about' : section;
+}
+
 export function App() {
+  useEffect(() => {
+    if (import.meta.env.MODE === 'profile') performance.mark('opening:react');
+    const stop = startScrolling();
+    // Measure the page before resolving a link into a pinned section.
+    const target = document.getElementById(initialSection());
+    target?.scrollIntoView({ behavior: 'instant' });
+    return stop;
+  }, []);
+
   return (
-    <Routes>
-      <Route path="/" element={<Layout />}>
-        <Route index element={<Home />} />
-        <Route path="about" element={<About />} />
-        <Route path="journey" element={<Journey />} />
-        <Route path="projects" element={<Projects />} />
-        <Route path="contact" element={<Contact />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
-    </Routes>
+    <main style={layoutStyle}>
+      <Flight/>
+      <div id="work"><Projects/></div>
+      <About/>
+      <Contact/>
+    </main>
   );
 }

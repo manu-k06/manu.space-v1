@@ -1,0 +1,108 @@
+@font-face {
+  font-family:'Bebas Neue';
+  src:url('/pixelforge/bebas.ttf') format('truetype');
+  font-display:swap;
+}
+.pf-mosaic {image-rendering:pixelated;will-change:opacity}
+.pf {
+  position:absolute;
+  inset:0;
+  overflow:clip;
+  visibility:hidden;
+  pointer-events:none;
+  isolation:isolate;
+  color:#fff;
+}
+.pf-ui:not([inert]) a {pointer-events:auto}
+.pf-backdrop,.pf-shade,.pf-gallery,.pf-mosaic {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+}
+.pf-backdrop,.pf-shade {pointer-events:none;opacity:0}
+.pf-backdrop {
+  background:radial-gradient(ellipse at 50% 10%,#3b5976,transparent 46%),
+    radial-gradient(ellipse at 46% 100%,#614454,transparent 40%),#030509;
+}
+.pf-shade {
+  background:linear-gradient(#010309e6,transparent 24%,transparent 73%,#010309f5),
+    radial-gradient(ellipse at center,transparent 42%,#01040aaa 98%);
+}
+.pf-row,.pf-glow {
+  position:absolute;
+  inset:0;
+  opacity:0;
+}
+.pf-glow {
+  will-change:transform,opacity;
+  transform-origin:50% 62%;
+  background:radial-gradient(ellipse 42% 36% at 50% 62%,#fff6d55e,#ffc88620 38%,transparent 78%);
+}
+.pf img,.pf-hero {
+  position:absolute;
+  display:block;
+  left:50%;
+  top:50%;
+  object-fit:cover;
+  border-radius:9px;
+  box-shadow:0 5px 16px #0007;
+}
+.pf-gallery img {
+  margin:calc(var(--th) * -.5) 0 0 calc(var(--tw) * -.5);
+  width:var(--tw);
+  height:var(--th);
+  transform:translate(calc(var(--tw)*var(--col)),calc(var(--line)*(var(--step) + var(--extra)*var(--th)*1.08)))
+    perspective(95vw) rotateY(var(--angle)) scale(calc(1 + var(--depth)*.02));
+}
+.pf-row.primed img,.pf.pulling .pf-crop,.pf-crop.zooming {will-change:transform,opacity}
+.pf-crop {position:absolute;inset:0;overflow:hidden;opacity:var(--castle,0)}
+/* The image counter-scales inside the moving crop. Keep its pixels cached
+   independently so the browser can composite both transforms without repainting. */
+.pf-crop.zooming .pf-hero {will-change:transform}
+.pf-crop .pf-hero {
+  left:64%;
+  translate:-64% -50%;
+  max-width:none;
+  border-radius:0;
+  box-shadow:none;
+  transform-origin:64% 50%;
+}
+.pf-heading {
+  position:absolute;
+  width:100%;
+  top:50%;
+  text-align:center;
+  opacity:0;
+  transform:translateY(-50%);
+  z-index:1;
+  text-shadow:0 4px 22px #000a;
+}
+#work .pf h2 {
+  font:400 min(13vw,18svh)/.9 'Bebas Neue',sans-serif;
+  letter-spacing:.052em;
+  padding-left:.052em;
+}
+.pf-heading p {
+  margin-top:1.1svh;
+  font-size:clamp(9px,1vw,15px);
+  letter-spacing:.34em;
+  text-transform:uppercase;
+  color:#dbe6f4;
+}
+.pf :is(.cf-meta,.cf-foot) {opacity:0;text-shadow:0 2px 8px #000}
+@media (max-aspect-ratio:4/5) {
+  #work .pf h2 {font-size:18vw}
+  .pf-heading p {letter-spacing:.25em}
+}
+@media(prefers-reduced-motion:reduce) {
+  .pf {position:relative;height:100svh}
+}
+
+.pf.pulling :is(.pf-row,.pf-heading) {will-change:transform,opacity}
+
+.pf.pulling :is(.pf-backdrop,.pf-shade,.cf-meta,.cf-foot) {will-change:opacity}
+@media (max-aspect-ratio:4/5) {
+  .pf-shade {background:linear-gradient(#010309ee,transparent 24%,transparent 68%,#010309fa 96%)}
+  .pf-heading p {font-size:clamp(10px,2.7vw,14px)}
+}

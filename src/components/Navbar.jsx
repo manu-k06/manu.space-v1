@@ -49,12 +49,6 @@ export function Navbar() {
             About
           </NavLink>
           <NavLink
-            to="/journey"
-            className={({ isActive }) => (isActive ? 'active' : '')}
-          >
-            Journey
-          </NavLink>
-          <NavLink
             to="/projects"
             className={({ isActive }) => (isActive ? 'active' : '')}
           >

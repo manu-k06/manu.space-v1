@@ -2,11 +2,11 @@ export const projects = [
   {
     id: 'cineforge',
     title: 'Cineforge',
-    meta: 'Full-Stack & AI / 2026',
+    meta: 'Windows desktop / 2026',
     repo: 'manu-k06/Cineforge',
-    link: 'https://cineforge-rose.vercel.app',
+    link: 'https://github.com/manu-k06/Cineforge/releases/latest',
     description:
-      'A dynamic movie streaming and intelligent discovery platform built with React, FastAPI, Supabase, and Google Gemini AI for smart plot-based search.',
+      'A Windows movie app with a Rust streaming backend and an embedded LibVLC player.',
   },
   {
     id: 'genesis-bone-runner',
@@ -45,4 +45,3 @@ export const projects = [
       'A retrieval-augmented generation chatbot backend powered by FastAPI, ChromaDB vector store, Sentence Transformers, and Gemini AI.',
   },
 ];
-

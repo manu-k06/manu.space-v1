@@ -1,0 +1,103 @@
+.stage {
+  position:relative;
+  min-height:100svh;
+  overflow:hidden;
+  background:#000;
+}
+.stage:not(.live-sky,.past-flight):has(.sky-preview:not(.ready)) {
+  background:radial-gradient(ellipse at 15% 20%,#151a30,transparent 45%),radial-gradient(ellipse at 80% 85%,#11172e,transparent 48%),#020309;
+}
+.sky-preview {
+  object-fit:cover;
+  visibility:hidden;
+  max-width:none;
+  transform:scale(calc(1 + .22 * var(--drift,0)));
+}
+.sky-preview,.singularity,.singularity canvas {
+  position:absolute;
+  width:100%;
+  height:100%;
+  inset:0;
+  pointer-events:none;
+}
+@media(max-aspect-ratio:4/5) {
+  .sky-preview {
+    width:var(--frame);
+    height:100vw;
+    left:calc(50% - var(--frame) / 2);
+    top:calc(50% - 50vw);
+    rotate:90deg;
+  }
+}
+.flight-film {
+  position:absolute;
+  left:50%;
+  top:50%;
+  translate:-50% -50%;
+  width:max(100%,min(160svh,220vw));
+  aspect-ratio:8/5;
+  mix-blend-mode:screen;
+  opacity:calc(.14 * var(--film-light,0));
+  pointer-events:none;
+}
+@media(max-aspect-ratio:8/11) {
+  .flight-film {
+    mask-image:linear-gradient(transparent,black 12%,black 88%,transparent);
+  }
+}
+
+.singularity {opacity:calc(1 - var(--dark,0))}
+.software-disk {opacity:var(--light,0)}
+@media(prefers-reduced-motion:reduce) {
+  .singularity {display:none}
+}
+.sky-preview.ready {visibility:visible;opacity:var(--sky,1)}
+.hero .intro {text-shadow:0 2px 30px #020309,0 1px 6px #000}
+.hero header,.hero .clock {text-shadow:0 1px 5px #000}
+@media(prefers-reduced-motion:no-preference) {
+  .sky-preview {animation:sky-drift 65s ease-in-out infinite alternate}
+}
+@keyframes sky-drift {to {scale:1.045;translate:-.65% .4%}}
+.singularity .software-disk {
+  width:200svh;
+  height:100svh;
+  translate:-50% -50%;
+  mask-image:radial-gradient(ellipse,black 42%,transparent 71%);
+}
+.hero h1 {perspective:900px}
+.hero h1 span {display:inline-block}
+.hero :is(header,.clock,.role,p) {
+  opacity:calc(1 - var(--depart,0) * 2);
+  translate:0 calc(var(--depart,0) * 60px);
+}
+.hero :is(header,.role) {translate:0 calc(var(--depart,0) * -60px)}
+
+@media(prefers-reduced-motion:no-preference){
+  .stage.past-flight {visibility:hidden}
+  .stage.live-sky .sky-preview,.stage.past-flight .sky-preview {display:none}
+  /* Prepare the text shadows before the first swipe and release them
+     once the hero leaves the frame. */
+  .hero.in-view h1 span {will-change:transform,opacity}
+  .hero.in-view :is(header,.clock,.role,p) {will-change:translate,opacity}
+  .stage .hero {min-height:0;height:100%}
+}
+
+/* Keep the nearby cloud bank moving while WebGL initializes, including
+   phones that remain on the software disk for the full descent. */
+@media (prefers-reduced-motion:no-preference) {
+  .stage:not(.live-sky,.past-flight):has(.sky-preview.ready)::before {
+    content:"";
+    position:absolute;
+    inset:-15%;
+    z-index:0;
+    background:url('/sky-preview.jpg') 72% 50% / cover;
+    opacity:calc(.64 * var(--clouds,0));
+    transform:scale(calc(1 + var(--drift,0) * 1.7));
+    animation:cloud-drift 14s ease-in-out infinite alternate;
+  }
+  .stage:not(.live-sky) .sky-preview.ready {
+    opacity:calc(var(--sky,1) * (1 - var(--clouds,0) * .48));
+  }
+  .software-sky .software-disk {width:calc(2 * var(--frame));height:var(--frame)}
+  @keyframes cloud-drift {to {translate:6% -5%}}
+}

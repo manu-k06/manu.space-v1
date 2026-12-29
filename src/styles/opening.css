@@ -1,0 +1,197 @@
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/Inter.woff2') format('woff2');
+}
+
+/* This stylesheet is available before the rest of the portfolio. */
+html { background: #020306 }
+body { margin: 0 }
+#root > .boot-recovery {
+  position:fixed;
+  inset:0;
+  display:grid;
+  place-content:center;
+  text-align:center;
+  background:#050810;
+  color:white;
+  font:16px/1.5 Inter,sans-serif;
+  visibility:hidden;
+  animation:show-recovery 0s 6s forwards;
+}
+.boot-recovery strong {font-size:26px;letter-spacing:-.05em}
+.boot-recovery p {margin:1rem 0;color:#ccd1e0}
+.boot-recovery a {padding:12px;text-decoration:underline}
+@keyframes show-recovery {to {visibility:visible}}
+
+#opening {
+  --width: min(54vw, 280px);
+  --orbit: min(86vw, 500px, 117svh);
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  color: #f7f8ff;
+  pointer-events: none;
+  font-family: Inter, Arial, sans-serif;
+  /* Leave the document accessible if the application bundle fails. */
+  animation: opening-failsafe 0s 6s forwards;
+}
+
+html.opening-active {
+  overflow:hidden;
+  overscroll-behavior:none;
+}
+#opening.started {
+  animation:none;
+  pointer-events:auto;
+  touch-action:pinch-zoom;
+}
+
+@keyframes opening-failsafe {
+  to { visibility: hidden }
+}
+
+#opening::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 48% 35% at 50% 54%, #0c1424, #050810 58%, #020306);
+}
+
+/* Flatten the orbital plane once. Only the inner layer rotates, so
+   neither the gradient nor the trail needs repainting each frame. */
+.opening-orbit {
+  position: absolute;
+  width: var(--orbit);
+  aspect-ratio: 1;
+  transform: rotate(-12deg) scaleY(.36);
+  pointer-events: none;
+}
+/* Keep the full ellipse static. Only its leading quadrant rotates. */
+.opening-orbit::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid #719bd447;
+  border-radius: 50%;
+}
+.opening-trail {
+  position: absolute;
+  inset: 1px 50% 50% 1px;
+  transform-origin: 100% 100%;
+}
+.opening-trail svg {display: block; width: 100%; overflow: visible}
+.opening-trail i {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  margin: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 4px 1px #cce7ff, 0 0 15px 4px #77b7ff9c;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .opening-trail {animation: orbit-turn 3.2s linear infinite}
+  /* Counter-rotate the light to keep it round on the tilted plane. */
+  .opening-trail i {animation: orbit-light 3.2s linear infinite}
+}
+@keyframes orbit-turn {
+  from {transform: rotate(54deg)}
+  to {transform: rotate(414deg)}
+}
+@keyframes orbit-light {
+  from {transform: rotate(-54deg) scaleY(2.778)}
+  to {transform: rotate(-414deg) scaleY(2.778)}
+}
+
+.opening-mark {
+  position: relative;
+  font-weight: 600;
+  font-size: min(8vw, 50px, 12svh);
+  letter-spacing: -.05833em;
+  transform-origin: center;
+}
+
+.opening-meter {
+  position: absolute;
+  width: var(--width);
+  top: min(calc(50% + var(--orbit) * .26 + 16px), 100svh - 51px);
+  text-align: center;
+  font: 12px/1.25 'Courier New', monospace;
+  letter-spacing: .12em;
+  color: #b0bfda;
+}
+
+.opening-track {
+  height: 1px;
+  margin-bottom: 20px;
+  background: #94b4e433;
+}
+.opening-track i {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  transform: scaleX(0);
+  will-change: transform;
+  transition: transform 180ms cubic-bezier(.25,.65,.3,1);
+  background: linear-gradient(90deg, #638ac6, #cee3ff 92%, white);
+  box-shadow: 0 0 12px #74b4ffb0;
+}
+.opening-track i::after {
+  content: '';
+  display: block;
+  margin-left: auto;
+  width: 4px;
+  height: 4px;
+  transform: translateY(-1.5px);
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 8px 2px #97caff, 0 0 26px 5px #4586eb88;
+}
+
+/* Isolate the entrance transforms from the scroll-driven letter transforms. */
+@media (prefers-reduced-motion: no-preference) {
+  /* The live sky uses its own texture. Avoid decoding a second panorama
+     behind the opaque screen unless the fallback is actually needed. */
+  #opening:not(.revealing) ~ #root .stage::before,
+  #opening:not(.revealing) ~ #root .sky-preview { display: none }
+  #opening:not(.revealing) ~ #root .stage {background:#000}
+  #opening.started::before {will-change:opacity}
+  #opening.started .opening-mark {will-change:transform}
+  #opening.started .opening-meter {contain:layout; will-change:opacity}
+  #opening.revealing .opening-orbit {animation: uncover 320ms ease-out both}
+  #opening.revealing::before {
+    animation: uncover 850ms ease-in-out both;
+  }
+  .revealing .opening-meter {
+    animation: uncover 270ms 140ms ease-in both;
+  }
+  #opening.revealing ~ #root .hero .brand {
+    opacity: 0;
+  }
+  #opening.revealing ~ #root .hero :where(nav,.clock,.intro > *) {
+    animation: arrive 680ms cubic-bezier(.2,.7,.18,1) both;
+    animation-delay: 820ms;
+  }
+  #opening.revealing ~ #root .hero h1 {
+    animation-delay: 650ms;
+    animation-duration: 850ms;
+    --entry-scale: .91;
+  }
+  #opening.revealing ~ #root .hero .role { animation-delay: 710ms }
+  #opening.revealing ~ #root .hero p { animation-delay: 790ms }
+}
+@keyframes uncover { to { opacity: 0 } }
+@keyframes arrive {
+  from { opacity: 0; transform: translate3d(0,12px,0) scale(var(--entry-scale,1)) }
+  to { opacity: 1; transform: translate3d(0,0,0) scale(1) }
+}
+@media (prefers-reduced-motion: reduce) {
+  #opening { display: none }
+}

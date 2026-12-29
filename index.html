@@ -2,21 +2,52 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>manu.space</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Manu — Developer &amp; Space Enthusiast</title>
     <meta
       name="description"
       content="Personal portfolio of Manu, a developer and space enthusiast."
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Inter:wght@300;400;500&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="preload" href="/fonts/Inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/styles/opening.css" />
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <div id="opening" aria-hidden="true">
+      <div class="opening-orbit">
+        <div class="opening-trail">
+          <svg viewBox="0 0 100 100" fill="none">
+            <defs>
+              <linearGradient id="orbit-glow" x1="0" y1="1" x2="1" y2="0">
+                <stop stop-color="#87bfff" stop-opacity="0"/>
+                <stop offset=".7" stop-color="#87bfff" stop-opacity=".35"/>
+                <stop offset="1" stop-color="#e9f5ff"/>
+              </linearGradient>
+            </defs>
+            <path d="M0 100 A100 100 0 0 1 100 0" stroke="url(#orbit-glow)" stroke-width=".85"/>
+          </svg>
+          <i></i>
+        </div>
+      </div>
+      <div class="opening-mark">manudev.space</div>
+      <div class="opening-meter">
+        <div class="opening-track"><i></i></div>
+        <span>0%</span>
+      </div>
+    </div>
+    <script>
+      if (location.hash || location.pathname !== '/' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.getElementById('opening').remove();
+      }
+    </script>
+    <div id="root">
+      <!-- React replaces this immediately on mount. Leave a recovery path
+           when the initial module never arrives over a slow connection. -->
+      <div class="boot-recovery">
+        <strong>manudev.space</strong>
+        <p>Still waiting for the site to load.</p>
+        <a href="">Try again</a>
+      </div>
+    </div>
+    <script type="module" src="/src/boot.js"></script>
   </body>
 </html>

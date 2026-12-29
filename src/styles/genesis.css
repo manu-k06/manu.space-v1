@@ -1,0 +1,165 @@
+@font-face {
+  font-family:MedievalSharp;
+  src:url('/genesis/medieval.ttf') format('truetype');
+  font-display:swap;
+}
+.genesis {
+  position:absolute;
+  inset:0;
+  visibility:hidden;
+  overflow:clip;
+  pointer-events:none;
+  color:#f4f1e8;
+  --links:0;
+  --title:0;
+  --forest:0;
+  --size:min(27svh,42vw);
+}
+.genesis:not([inert]) a {pointer-events:auto}
+.genesis canvas,.br-forest,.br-forest::after {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+}
+/* Sparks stay within the middle band of the viewport. */
+.genesis canvas {top:40%;height:50%}
+.br-forest {
+  opacity:var(--forest);
+  background-position:50% 72%;
+  background-size:cover;
+  transform-origin:50% 75%;
+  transform:translate(calc(var(--pan) * .5 * var(--push) / .34),calc(var(--hit)*8px)) scale(calc(var(--zoom) + var(--push)));
+}
+.br-forest::after {
+  content:'';
+  background:linear-gradient(#010504d1,transparent 25%,transparent 55%,#06080842 72%,#020303f7),
+    radial-gradient(ellipse at 50% 47%,transparent 32%,#0007 75%,#000d);
+}
+.br-slit,.br-pool,.br-ranger {
+  position:absolute;
+  left:50%;
+  top:50%;
+  translate:-50% -50%;
+}
+.br-slit {
+  width:min(34%,54svh);
+  height:2px;
+  opacity:var(--light);
+  scale:var(--beam) 1;
+  background:linear-gradient(90deg,transparent,#aff78b 18%,white 50%,#aff78b 82%,transparent);
+  box-shadow:0 0 8px #cfffac,0 0 24px #96ff7270;
+}
+.br-slit::after {
+  content:'';
+  position:absolute;
+  inset:-8svh -20%;
+  background:radial-gradient(ellipse,#eefffaab, #9def6428 10%,transparent 63%);
+}
+.br-pool {
+  top:75%;width:min(96%,115svh);height:16%;
+  opacity:var(--pool);
+  background:radial-gradient(ellipse,#e2ffb4aa,#b5ff6122 37%,transparent 70%);
+}
+.br-pool::after {
+  content:"";
+  position:absolute;
+  inset:12% 3%;
+  border-radius:50%;
+  border:2px solid #ceffa9;
+  box-shadow:0 0 16px #a1f368;
+  scale:var(--burst);
+  opacity:calc((1 - var(--burst))*var(--burst)*2);
+}
+.br-mist {
+  position:absolute;
+  inset:37% -20% 28%;
+  translate:calc((var(--drift) - 1) * 11%) calc((1 - var(--drift)) * 18%);
+  opacity:var(--forest);
+  background:radial-gradient(ellipse 45% 32% at 23% 51%,#ffd7ad23,transparent),
+             radial-gradient(ellipse 35% 24% at 81% 43%,#ecdcc527,transparent);
+}
+.br-mist::before {
+  content:"";
+  position:absolute;
+  inset:-10% 10%;
+  background:radial-gradient(circle at 12% 62%,#f6ffc8,transparent 2px),
+             radial-gradient(circle at 23% 31%,#b9ff8799,transparent 2px),
+             radial-gradient(circle at 37% 70%,#d4ffa8cc,transparent 2.5px),
+             radial-gradient(circle at 73% 40%,#aaff74,transparent 2px),
+             radial-gradient(circle at 91% 60%,#f5ffbdcc,transparent 2.5px);
+
+}
+.br-ranger {
+  width:calc(.8 * var(--size));height:var(--size);
+  top:75%;left:50%;translate:-50% -90%;
+  opacity:var(--arrival);
+  transform-origin:50% 90%;
+  transform:translateX(var(--runnerX)) translateY(calc(var(--drop) - var(--jump)*var(--size)*.96)) scale(calc(1 + var(--hit)*.11),calc(1 - var(--hit)*.23));
+  filter:drop-shadow(0 6px 4px #0007);
+}
+.br-shadow,.br-foe::before {
+  position:absolute;
+  background:radial-gradient(ellipse,#000c,transparent 70%);
+}
+.br-shadow {
+  top:75%;left:50%;translate:-50% -50%;
+  transform:translateX(var(--runnerX));
+  width:calc(var(--size)*.7);height:calc(var(--size)*.1);
+  opacity:calc(var(--title)*(1 - var(--jump)*.72));
+}
+.br-foe {
+  position:absolute;
+  top:75%;left:50%;translate:-50% -90%;
+  width:calc(var(--size)*.69);height:calc(var(--size)*.8625);
+}
+.br-foe,.br-ranger {overflow:hidden}
+.br-foe i,.br-ranger i {display:block;width:600%;height:400%;background-size:100% 100%}
+.br-foe i {height:200%}
+.br-foe::before {content:'';inset:85% 9% 5%}
+.br-title {
+  position:absolute;top:34%;width:100%;
+  text-align:center;
+  opacity:var(--title);
+  transform:translateY(calc(-50% - var(--tracking)*14svh)) scale(calc(.78 + var(--title)*.22 - var(--tracking)*.46));
+}
+.br-title span {
+  display:block;
+  color:#aaff78;
+  font:600 clamp(11px,1.2vw,20px) Inter,sans-serif;
+  letter-spacing:.52em;text-transform:uppercase;
+  text-shadow:0 0 12px #39ff14,0 1px 4px #000;
+  margin-bottom:1.8svh;
+}
+#work .br-title h2 {
+  font-size:min(13vw,16svh);
+  letter-spacing:-.055em;
+  text-shadow:0 4px 2px #041407,0 0 16px #3aff1477,0 0 28px #39ff1455,0 6px 18px #000;
+}
+.loaded .br-title h2 {font-family:MedievalSharp,serif}
+.genesis .cf-meta,.genesis .cf-foot {opacity:var(--links);text-shadow:0 1px 5px #000}
+.genesis a:hover {color:#aaff78;border-color:currentColor}
+@media(prefers-reduced-motion:no-preference){
+  .is-visible .genesis:not([inert]) .br-ranger {animation:breath 2.5s ease-in-out infinite alternate}
+  .is-visible .genesis:not([inert]) .br-mist {animation:mist 11s ease-in-out infinite alternate}
+  .is-visible .genesis:not([inert]) .br-mist::before {animation:embers 4s ease-in-out infinite alternate}
+  @keyframes mist {to {transform:translate3d(9%,4%,0)}}
+  @keyframes embers {to {transform:translate3d(-4%,-20%,0);opacity:.45}}
+  @keyframes breath {to {scale:1.005 .982}}
+}
+@media(prefers-reduced-motion:reduce){
+  .genesis {position:relative;height:100svh}
+}
+
+.genesis.loaded :is(.br-forest,.br-title,.br-ranger,.br-shadow,.br-pool,.br-slit,.br-mist) {
+  will-change:transform,opacity;
+}
+.genesis.loaded :is(.br-foe,.br-foe i,.br-ranger i) {will-change:transform}
+@media (max-aspect-ratio:4/5) {
+  .genesis {--size:min(24svh,46vw)}
+  #work .br-title h2 {font-size:min(14vw,10svh)}
+  .br-title {top:32%}
+  /* The separate ground shadow follows the sprite without filtering the sheet. */
+  .br-ranger {filter:none}
+  #work .br-title h2 {text-shadow:0 3px 2px #041407,0 0 14px #39ff1477}
+}

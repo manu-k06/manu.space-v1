@@ -1,39 +1,41 @@
-import React from 'react';
+import { sceneVariables } from '../core/styles.mjs';
+import React, {useEffect, useRef} from 'react';
+import {onScene} from '../core/scroll';
+import {ease} from '../core/math.mjs';
+import '../styles/contact.css';
 
-const contactLinks = [
-  { label: 'manu.k.rajan06@gmail.com', href: 'mailto:manu.k.rajan06@gmail.com' },
-  { label: 'GitHub', href: 'https://github.com/manu-k06', external: true },
-  { label: 'LinkedIn', href: 'https://linkedin.com/in/manu-k-rajan', external: true },
-  { label: 'Instagram', href: 'https://instagram.com/manukraaj_', external: true },
+const socials = [
+  ['GitHub','https://github.com/manu-k06'],
+  ['LinkedIn','https://linkedin.com/in/manu-k-rajan'],
+  ['Instagram','https://instagram.com/manukraaj_']
 ];
 
-/**
- * Contact Page Component.
- */
 export function Contact() {
-  return (
-    <section className="section section--full">
-      <div className="container">
-        <div className="fade-in">
-          <span className="label">Contact</span>
-          <h2 style={{ margin: 'var(--space-sm) 0 0' }}>Reach out.</h2>
-
-          <div className="contact-wrapper">
-            {contactLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                className="contact-link fade-in"
-                {...(link.external
-                  ? { target: '_blank', rel: 'noopener noreferrer' }
-                  : {})}
-              >
-                {link.label}
-              </a>
-            ))}
-          </div>
-        </div>
+  const ref=useRef(null);
+  useEffect(()=>{
+    const scene=ref.current;
+    const set = sceneVariables(scene);
+    let last;
+    return onScene(({camera,reduced})=>{
+      const exit=reduced?1:camera.exit;
+      if(last===exit) return;
+      last=exit;
+      set('title',ease(exit,.695,.88));
+      set('email',ease(exit,.79,.925));
+      set('links',ease(exit,.84,.97));
+      if (scene.inert !== (exit < .9)) scene.inert = exit < .9;
+      if (scene.hidden !== (exit < .68)) scene.hidden = exit < .68;
+    });
+  },[]);
+  return <footer id="contact" className="outro" aria-label="Contact">
+    <div ref={ref} className="contact-frame">
+      <h2>Let’s build <span>something.</span></h2>
+      <a className="contact-email" href="mailto:manu.k.rajan06@gmail.com">manu.k.rajan06@gmail.com</a>
+      <div className="contact-foot">
+        <div>{socials.map(([label,url])=>
+          <a key={label} href={url} target="_blank" rel="noopener noreferrer">{label}</a>)}</div>
+        <a href="#home">Back to top ↑</a>
       </div>
-    </section>
-  );
+    </div>
+  </footer>;
 }

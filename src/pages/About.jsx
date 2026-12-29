@@ -1,38 +1,65 @@
-import React from 'react';
+import { sceneVariables } from '../core/styles.mjs';
+import React,{useEffect,useRef} from 'react';
+import {onScene} from '../core/scroll';
+import {ease} from '../core/math.mjs';
+import '../styles/about.css';
 
-/**
- * About Page Component.
- */
 export function About() {
-  return (
-    <section className="section section--full">
-      <div className="container">
-        <div className="fade-in">
-          <span className="label">About</span>
-          <h2 style={{ margin: 'var(--space-sm) 0 var(--space-md)' }}>
-            Intentionally quiet. <br />
-            Relentlessly focused.
-          </h2>
-          <p style={{ marginBottom: 'var(--space-sm)' }}>
-            I'm a Computer Science student at FISAT, Kerala, somewhere between my
-            first year and a very ambitious future. I build things — city
-            simulators, AI curated wallpaper websites, portfolio sites with too
-            much personality — because I believe the best way to learn is to ship.
-          </p>
-          <p style={{ marginBottom: 'var(--space-sm)' }}>
-            Space has always been my obsession, not just as a subject but as a
-            lens: the vastness of it, the silence, the idea that light from
-            dying stars still reaches us. That same sense of scale is what I
-            bring to my work.
-          </p>
-          <p>
-            I'm chasing two horizons in parallel — a seat at an IIT through GATE,
-            and a role at a company where the problems are as big as I want them
-            to be. For now, I write code, break things on purpose, and refuse to
-            wait for the right moment. The right moment is being built.
-          </p>
+  const frame=useRef(null);
+  useEffect(()=>{
+    const scene=frame.current;
+    const set = sceneVariables(scene);
+    let lastCamera, lastPortrait, lastReduced;
+    return onScene(({camera,portrait,reduced,read,viewport})=>{
+      const {descent:p,x,y,pan,exit}=camera;
+      const leave=ease(exit,.025,.155);
+      set('read',read+'px');
+      set('cover',portrait?ease(read/viewport,.01,.08)*(1-leave):0);
+      if (lastCamera?.descent === p && lastCamera.exit === exit &&
+          lastPortrait === portrait && lastReduced === reduced) return;
+      lastCamera = camera;
+      lastPortrait = portrait;
+      lastReduced = reduced;
+      set('x',x*100+'vw');
+      set('y',y*100+'lvh');
+      set('leave',leave);
+      set('pin',ease(p,.50,.58)*(1-ease(exit,.18,.3)));
+      set('line',ease(p,.56,.625)*(1-ease(p,.765,.81)));
+      set('location',ease(p,.605,.665)*(1-ease(p,.735,.79)));
+      set('coords',ease(p,.63,.69)*(1-ease(p,.755,.81)));
+      set('shade',(portrait?ease(p,.755,.905):pan)*(1-leave));
+      set('caption',portrait?ease(p,.925,.99):ease(p,.795,.905));
+      // Give each paragraph room to enter during a short portrait swipe.
+      const reveal = portrait ? ease(p,.745,.995) : p;
+      set('hello',portrait ? ease(reveal,0,.42) : ease(p,.795,.905));
+      set('bio',portrait ? ease(reveal,.14,.60) : ease(p,.84,.935));
+      set('curiosity',portrait ? ease(reveal,.30,.74) : ease(p,.865,.955));
+      set('projects',portrait ? ease(reveal,.48,.87) : ease(p,.885,.975));
+      set('closing',portrait ? ease(reveal,.65,1) : ease(p,.905,.995));
+      scene.classList.toggle('located',p>.5 && exit<.3 && !reduced);
+    });
+  },[]);
+  return <section id="about" className="homecoming" aria-labelledby="intro-title">
+    <div className="return-frame" ref={frame}>
+      <div className="geo-point" aria-hidden="true">
+        <i/>
+        <div className="geo-label">
+          <strong>Kerala, India</strong>
+          <span>10.23° N &nbsp; 76.41° E</span>
         </div>
       </div>
-    </section>
-  );
+      <div className="about-copy">
+        <div className="intro-heading">
+          <span>Kerala, India &nbsp; / &nbsp; 10.23° N &nbsp; 76.41° E</span>
+          <h2 id="intro-title">A little closer <em>to home.</em></h2>
+        </div>
+        <div className="about-story">
+          <p>Hey, I'm Manu, a <span>second-year</span> <span>Computer Science</span> student at FISAT, Kerala.</p>
+          <p>I've always been curious about how things work, whether it's a few lines of code or the universe itself.</p>
+          <p>That curiosity usually leads me down some interesting rabbit holes. Sometimes I end up building an app, sometimes a game, and sometimes I spend hours learning about something I didn't even know existed the day before.</p>
+          <p>I'm still exploring, learning, and figuring things out as I go. And honestly, that's the part I enjoy the most.</p>
+        </div>
+      </div>
+    </div>
+  </section>;
 }

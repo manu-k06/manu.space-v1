@@ -1,0 +1,29 @@
+Earth day, night and cloud maps by Solar System Scope, based on NASA imagery.
+https://www.solarsystemscope.com/textures/
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+The original 8K maps were resized, encoded as WebP and relit in the shader.
+
+Kerala close-up from NASA Earth Observatory, Black Marble 2016 (VIIRS),
+via NASA GIBS. Bounds 70.41–82.41 E and 4.23–16.23 N, relit in the shader.
+https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/
+
+Regional orbital imagery from NASA EOSDIS Global Imagery Browse Services (GIBS).
+https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi
+BlueMarble_ShadedRelief, bounds 10 E–130 E, 10 S–70 N (terrain.webp).
+VIIRS_Black_Marble, 2016-01-01, bounds 36 E–116 E, 6 S–54 N (cities.webp).
+https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/
+https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/
+EPSG:4326 crops resampled to WebP for desktop and mobile. The portfolio
+adds simulated lighting, moving clouds, atmosphere and camera motion.
+
+Kerala local terrain (periyar.webp)
+Contains modified Copernicus Sentinel data (2025), Sentinel-2 Level-2A.
+S2A_43PFM_20250105_0_L2A and S2B_43PFM_20250107_0_L2A, via
+https://registry.opendata.aws/sentinel-2-l2a-cogs/
+True colour (TCI, 20 m overview) and scene classification (SCL, 20 m).
+The scenes share a 43N UTM grid. Reprojected to longitude/latitude
+75.975–76.845 E, 9.94–10.52 N, feathered across their overlap and
+colour-coded using SCL water class 6. Resampled to 3840 x 2560 desktop
+and 2496 x 1664 mobile. Simulated twilight uses 2016 NASA Black Marble
+as a light field. Apparent lights on individual buildings are illustrative.

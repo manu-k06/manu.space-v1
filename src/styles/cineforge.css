@@ -1,0 +1,281 @@
+.project-stage {isolation:isolate}
+.cf-screen {
+  position:relative;
+  height:var(--frame);
+  overflow:clip;
+  isolation:isolate;
+}
+.cf-space,.cf-camera,.cf-light,.cf-space::after {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+}
+.cf-space {
+  perspective:1000px;
+  background:radial-gradient(ellipse at 50% 52%,#191919,#090909 42%,#020202 75%);
+}
+.cf-camera {
+  transform-style:preserve-3d;
+}
+.cf-space::after {
+  content:"";
+  transform:translateZ(0);
+  background:linear-gradient(#020202df,transparent 21%,transparent 76%,#020202f7),
+    radial-gradient(ellipse at center,transparent 40%,#03030366 90%);
+}
+/* A single optical axis continues the last edge of the event horizon. */
+.cf-light {
+  inset:18% 8%;
+  background:
+    radial-gradient(ellipse 1.6% 3% at center,#fff 5%,#f5faffb0 28%,transparent),
+    radial-gradient(ellipse 49% .46% at center,#fff,#c6dfff80 30%,transparent 97%),
+    radial-gradient(ellipse 32% 3% at center,#e9f3ffab,#9fc2f53d 32%,transparent),
+    radial-gradient(ellipse 20% 27% at center,#e4ebff8f,#739bd020 53%,transparent),
+    radial-gradient(ellipse at center,#64769438,transparent 69%);
+}
+.film-art {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.cf-reel {
+  position:absolute;
+  top:50%;
+  left:50%;
+  width:min(24vw,34svh);
+  aspect-ratio:2/3;
+  translate:-50% -50%;
+  transform:translate3d(calc(var(--x)*1vw),calc(var(--y)*1svh),
+    calc(var(--z)*1px))
+    rotateY(calc(var(--angle)*1deg));
+  background:#070707;
+  border-radius:4px;
+  overflow:hidden;
+}
+.cf-reel .film-art {
+  opacity:clamp(0,calc(.97 + var(--z)*.0005),1);
+}
+.cf-beam {
+  position:absolute;
+  inset:15%;
+  pointer-events:none;
+  background:
+    radial-gradient(circle at 17% 34%,#fff8,transparent 1.6px) 0 0 / 157px 173px,
+    radial-gradient(circle at 47% 25%,#ffffff77,transparent 1px) 0 0 / 101px 139px,
+    radial-gradient(circle at 79% 77%,#ffffff88,transparent 1.8px) 0 0 / 243px 197px;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .is-visible.in-posters .cf-beam {animation:motes 16s linear infinite alternate}
+}
+@keyframes motes {to {translate:6% -9%}}
+
+.cf-title,.cf-preview {
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  z-index:1;
+}
+.cf-title {
+  pointer-events:none;
+  background:radial-gradient(ellipse 42% 39% at center,#050505fa,#060606cf 55%,transparent);
+}
+.cf-title img {display:block;width:min(58vw,94svh);height:auto;}
+.cf-title p {
+  max-width:38ch;
+  text-align:center;
+  color:#dedede;
+  text-wrap:balance;
+  font-size:clamp(15px,1.35vw,22px);
+  line-height:1.45;
+  letter-spacing:-.025em;
+  margin:0;
+  text-shadow:0 1px 7px #000;
+}
+.cf-meta,.cf-foot {
+  position:absolute;
+  left:5%;right:5%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  z-index:2;
+}
+.cf-meta {top:6%}
+.cf-foot {bottom:6%}
+.cf-foot div {display:flex;gap:30px}
+.cf-foot a {
+  font-size:clamp(15px,1.2vw,20px);
+  letter-spacing:-.025em;
+  border-bottom:1px solid #fff6;
+  padding:8px 0;
+}
+.cf-foot a:hover {color:white;border-color:white}
+.cf-preview {
+  gap:2.4svh;
+}
+.cf-window {
+  width:min(90vw,106svh);
+  container-type:inline-size;
+  border-radius:14px;
+  border:1px solid #ffffff30;
+  box-shadow:0 16px 40px #000c;
+  overflow:hidden;
+  background:#07080c;
+}
+.cf-feature {position:relative;height:40cqw;isolation:isolate}
+.cf-feature>img,.cf-feature::before {
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  z-index:-2;opacity:0;transition:opacity .48s;
+}
+.cf-feature>img.on {opacity:1}
+.cf-feature::before {
+  content:"";opacity:1;z-index:-1;
+  background:linear-gradient(90deg,#04060bed,transparent 82%),
+    linear-gradient(#050609a6,transparent 32%,#05060936 56%,#07080c);
+}
+.cf-bar,.cf-rail,.cf-heading,.cf-actions {display:flex;align-items:center}
+.cf-bar {padding:1.6cqw 3.5cqw;gap:2.4cqw;font-size:max(11px,1.55cqw)}
+.cf-bar img {width:max(20px,3cqw);height:auto;margin-right:-1.7cqw}
+.cf-bar strong {font-weight:900;font-size:max(14px,2.2cqw);letter-spacing:-.05em;margin-right:1.2cqw}
+.cf-window button {font:inherit}
+.cf-bar span {padding:.8cqw 0}
+.cf-home {border-bottom:2px solid #cb3045}
+.cf-bar .cf-search,.cf-bar .cf-user {display:flex;align-items:center;background:#ffffff12;border:1px solid #fff2;padding:.7cqw;border-radius:7px}
+.cf-bar .cf-search {margin-left:auto}
+.cf-bar .cf-user {gap:6px;border-radius:30px;padding-right:1cqw;margin-left:-1.4cqw}
+.cf-user b {display:grid;place-items:center;background:#a21d35;border-radius:50%;width:1.6em;height:1.6em}
+.cf-copy {position:absolute;bottom:3.4cqw;left:3.5cqw;width:80%}
+.cf-copy strong,.cf-body strong {font-size:max(9px,1.25cqw);text-transform:uppercase;letter-spacing:.14em;color:#f44255}
+.cf-copy h3,.cf-banner h3 {font-size:5cqw;letter-spacing:-.045em;font-weight:950;text-transform:uppercase;margin:1cqw 0}
+.cf-info {margin:1cqw 0;font-size:max(10px,1.37cqw);color:#ececf2}
+.cf-info b,.cf-rail b {color:#ffdf75}
+.cf-copy p {font-size:max(11px,1.49cqw);line-height:1.4;margin:1.35cqw 0 1.8cqw;max-width:52ch;text-shadow:0 1px 5px black}
+.cf-actions {gap:clamp(8px,1.3cqw,14px);font-size:clamp(12px,1.65cqw,16px);font-weight:650}
+.cf-actions button,.cf-body a {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.55em;
+  min-height:max(36px,2.9em);
+  padding:0 1.35em;
+  line-height:1;
+  letter-spacing:-.015em;
+  border-radius:.65em;
+  background:#222c;
+  color:#fff;
+  box-shadow:inset 0 0 0 1px #ffffff38,0 2px 8px #0002;
+
+}
+.cf-actions svg {width:1.3em;height:1.3em}
+.cf-actions .cf-play,.cf-body a {background:#fff;color:#101010;padding-inline:1.6em;backdrop-filter:none}
+.cf-actions button:hover {background:#383838df}
+.cf-actions .cf-play:hover,.cf-body a:hover {background:#e6e6e6;color:#101010}
+@media(prefers-reduced-motion:no-preference) {
+  .cf-actions button,.cf-body a {transition:background .18s,transform .18s}
+  .cf-actions button:active,.cf-body a:active {transform:scale(.97)}
+}
+.cf-heading {justify-content:space-between;font-size:max(13px,2cqw);padding:1cqw 3.5cqw 0}
+.cf-heading strong {border-left:3px solid #bf2037;padding-left:1cqw}
+.cf-heading span {font-size:max(11px,1.35cqw);color:#d5d5de;padding:4px}
+.cf-rail {gap:1.35cqw;padding:1.55cqw 3.5cqw 2.4cqw}
+.cf-rail button {position:relative;flex:1;min-width:0;border-radius:6px;overflow:hidden;transition:transform .25s}
+.cf-rail img {display:block;width:100%;aspect-ratio:2/3;object-fit:cover}
+.cf-rail span {position:absolute;inset:auto 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;background:linear-gradient(transparent,#030306ef 60%);padding:5cqw .85cqw .9cqw;font-weight:600;font-size:max(10px,1.35cqw)}
+.cf-rail small {display:block;font-size:85%;margin-top:.32em;color:#ccc}
+.cf-rail button:hover {transform:translateY(-4%);color:white}
+.cf-rail button[aria-pressed=true] {outline:1px solid #ffffff99;outline-offset:2px}
+.cf-window button:focus-visible {outline:2px solid #9bdcff;outline-offset:2px}
+.cf-modal {width:min(720px,92vw);padding:0;margin:auto;border:1px solid #ffffff20;color:white;background:#090909;border-radius:15px;max-height:90svh}
+.cf-modal::backdrop {background:#000c;backdrop-filter:blur(6px)}
+body:has(.cf-modal[open]) {overflow:hidden}
+.cf-modal .cf-close {position:absolute;right:12px;top:12px;display:grid;place-items:center;background:#090909bd;box-shadow:inset 0 0 0 1px #fff3;border-radius:50%;width:36px;height:36px}
+.cf-banner {padding:clamp(120px,26svh,230px) 5% 0;background-size:cover;background-position:center}
+.cf-banner h3 {font-size:clamp(26px,4vw,46px);margin:0 0 10px}
+.cf-modal .cf-actions,.cf-modal .cf-info {font-size:clamp(12px,2vw,15px)}
+.cf-body {padding:20px 5% 5%;font-size:clamp(14px,2vw,16px)}
+.cf-body p {line-height:1.6;color:#ddd;margin:8px 0 22px}
+.cf-body a {font-size:.9em;font-weight:650}
+@container (max-width:620px) {
+  .cf-feature {height:max(272px,55cqw)}
+  .cf-copy {bottom:18px;width:92%}
+  .cf-copy h3 {font-size:6cqw}
+  .cf-copy p {max-width:94%;margin:10px 0}
+  .cf-rail {overflow-x:auto;scrollbar-width:none;padding:10px 3.5cqw 12px;gap:9px}
+  .cf-rail button {flex:none;width:22%}
+  .cf-rail span {font-size:9px;padding:20px 5px 6px}
+  .cf-bar {padding:10px 3.5cqw}
+  .cf-bar .cf-user {font-size:0;gap:0;padding:3px}
+  .cf-user b {font-size:11px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .cf-copy h3 {animation:cf-name .35s ease-out}
+  @keyframes cf-name {from {opacity:0;transform:translateY(6px)}}
+}
+@media(max-aspect-ratio:1/1) {
+  .cf-reel {transform:translate3d(calc(var(--x)*1vw),calc(var(--y)*1.13svh),
+    calc(var(--z)*1px)) rotateY(calc(var(--angle)*1deg))}
+  .cf-title {background:radial-gradient(ellipse 70% 33% at center,#04030aff,#04030aaa 60%,transparent)}
+  .cf-foot {flex-direction:column}
+  .cf-meta.mono,.cf-foot .mono {font-size:clamp(8px,2.55vw,11px);letter-spacing:.4px;white-space:nowrap}
+}
+@media(max-height:540px) and (orientation:landscape) {
+  .cf-preview {flex-direction:row;gap:4vw}
+  .cf-window {width:min(70vw,100svh)}
+  .cf-feature {height:46svh}
+  .cf-copy p,.cf-copy strong,.cf-rail span {display:none}
+  .cf-copy h3 {font-size:5cqw}
+  .cf-actions button {min-height:28px;padding:5px 8px}
+  .cf-rail button {width:14%}
+  .cf-heading {display:none}
+
+  .cf-foot {bottom:3%}
+  .cf-meta {top:4%}
+}
+@media(prefers-reduced-motion:reduce) {
+  .project-stage {position:relative}
+  .cf-screen {height:auto;position:relative;padding:10svh 0 5svh;transform:none;display:grid;gap:5vh}
+  .cf-title,.cf-preview,.cf-foot {position:relative;opacity:1;transform:none;inset:auto}
+  .cf-foot {margin:0 5%}
+  .cf-meta {top:3%}
+  .cf-space,.cf-beam,.cf-light {display:none}
+  .cf-window img,.cf-rail button {transition:none}
+}
+
+@media(prefers-reduced-motion:no-preference) {
+  /* Stage the two heavy paints separately while the loader covers them.
+     A skipped or timed-out opening always leaves the scene accessible. */
+  #opening.started:not(.posters-ready,.revealing) ~ #root .cinema:not(.is-visible) .cf-screen,
+  #opening.started:not(.preview-ready,.revealing) ~ #root .cinema:not(.is-visible) :is(.cf-preview,.cf-reel:not(.primed)) {visibility:hidden}
+  .cinema:not(.in-cinema) .cf-screen {visibility:hidden}
+  .cinema:not(.in-posters) :is(.cf-space,.cf-beam,.cf-light,.cf-title) {visibility:hidden}
+  .cf-title {inset:15% 5%}
+  .in-cinema:not(.in-posters) .cf-screen {will-change:clip-path,opacity}
+  .in-posters :is(.cf-camera,.cf-reel) {will-change:transform}
+  .in-posters .cf-screen :is(.cf-space,.cf-beam,.cf-title p,.cf-meta,.cf-foot) {will-change:opacity}
+  .in-posters :is(.cf-title,.cf-light),.in-cinema .cf-preview {will-change:transform,opacity}
+}
+
+@media (max-aspect-ratio:1/1) {
+  .cf-meta {top:max(4svh,env(safe-area-inset-top))}
+  .cf-foot {bottom:calc(var(--toolbar) + max(3svh,env(safe-area-inset-bottom)));gap:5px}
+  .cf-foot a {display:inline-flex;align-items:center;min-height:44px}
+  .cf-title img {width:min(80vw,52svh)}
+  .cf-title p {width:76%;font-size:clamp(13px,3.6vw,17px)}
+  .cf-reel {width:min(32vw,18svh)}
+  .cf-preview {padding-bottom:var(--overscan)}
+  .cf-window {width:min(94vw,76svh)}
+  .cf-feature {height:clamp(235px,39svh,82cqw)}
+  .cf-copy p {font-size:clamp(12px,3.35cqw,15px)}
+  .cf-actions button {min-height:42px}
+  .cf-rail button {width:25%}
+}
+@media (max-aspect-ratio:1/1) and (max-height:680px) {
+  .cf-copy p,.cf-heading {display:none}
+  .cf-feature {height:36svh}
+  .cf-rail button {width:22%}
+  .cf-rail {padding-block:8px}
+  .cf-copy {bottom:12px}
+}
