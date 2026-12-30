@@ -23,7 +23,7 @@ export function Home() {
       <h1 aria-label="Manu">
         {Array.from('Manu', letter => <span key={letter} aria-hidden="true">{letter}</span>)}
       </h1>
-      <p>Second-year computer science student at FISAT.<br/>I build games, web apps and AI tools.</p>
+      <p>I build things I wish existed.<br/>Sometimes they're apps. Sometimes they're games.</p>
     </div>
     <div className="clock mono">Kerala, India &nbsp; / &nbsp; {localTime.format(time)} IST</div>
   </section>;
