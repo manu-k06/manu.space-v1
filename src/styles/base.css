@@ -43,3 +43,17 @@ main {
     }
   }
 }
+
+/* Swipes can start on a title or link in any of the pinned scenes. */
+@media (pointer: coarse) {
+  main {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  main :is(.contact-email, input, textarea, [contenteditable="true"]) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  main :is(a, button):active {color: var(--accent)}
+}
