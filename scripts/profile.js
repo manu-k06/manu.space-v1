@@ -38,12 +38,13 @@ async function run(){
   const stage = document.querySelector('.project-stage');
   // Inspect inline animation values without forcing layout during a frame.
   const tracks = [
+    ['lead', '.cf-lead', 'transform'],
     ['posters', '.cf-camera', 'transform'],
     ['preview', '.cf-preview', 'opacity'],
     ['runner', '.br-ranger i', 'transform'],
     ['gallery', '.pf-crop', 'transform'],
     ['withdraw', '.pf-gallery img', 'translate'],
-    ['about', '.return-frame', '--bio'],
+    ['about', '.about-copy', '--bio'],
     ['contact', '.contact-frame', '--title']
   ].map(([name, selector, prop]) => [name, document.querySelector(selector)?.style, prop]);
   const anchor = document.getElementById('work');
@@ -55,7 +56,7 @@ async function run(){
   const p95=a=>round(a.sort((x,y)=>x-y)[Math.floor(a.length*.95)]||0);
   let interrupted=false;
   document.onvisibilitychange=()=>{interrupted=true;report({visible:!document.hidden,phase:results.length})};
-  async function phase(scene,duration,from,to){
+  async function phase(scene,duration,from,to,onFrame){
     const changes = {};
     const previous = {};
     const times=[],cpu=[],stalls=[],workerTimes=[];
@@ -66,9 +67,11 @@ async function run(){
     window.profileMosaic=()=>mosaics++;
     window.profileFrame=ms=>cpu.push(ms);
     window.profileDraw=(type,w,h)=>{renderer=type;buffer=w+'x'+h;draws++};
-    let last=await frame(),elapsed=0;
+    const startMs = await frame();
+    let last=startMs,elapsed=0;
     interrupted=false;
     while(elapsed<duration){
+      onFrame?.(elapsed);
       if(from!=null) scroll(from+(to-from)*elapsed/duration);
       const now=await frame();
       const dt=now-last;
@@ -85,7 +88,7 @@ async function run(){
       }
       if(dt>25 && routeStart) stalls.push([round((scrollY-routeStart.y)/routeStart.height),round(dt)]);
     }
-    const data={scene,stalls,tasks:tasks.splice(0,20),earth,width:innerWidth,height:innerHeight,mosaics,fps:round(times.length*1000/elapsed),p95:p95(times),max:round(Math.max(...times)),slowPct:round(100*times.filter(x=>x>25).length/times.length),js95:p95(cpu),jsMax:round(Math.max(0,...cpu)),drawHz:round(draws*1000/elapsed),renderer,buffer,y:scrollY};
+    const data={scene,startMs:round(startMs),endMs:round(last),stalls,tasks:tasks.splice(0,20),earth,width:innerWidth,height:innerHeight,mosaics,fps:round(times.length*1000/elapsed),p95:p95(times),max:round(Math.max(...times)),slowPct:round(100*times.filter(x=>x>25).length/times.length),js95:p95(cpu),jsMax:round(Math.max(0,...cpu)),drawHz:round(draws*1000/elapsed),renderer,buffer,y:scrollY};
     if (phoneKey) {
       if (fullRoute) data.changes = changes;
       data.assets = {
@@ -145,9 +148,10 @@ async function run(){
   // Browser windows may maximize during startup. Measure only once settled.
   const initialHeight = stage.offsetHeight;
   const work = anchor.getBoundingClientRect().top + scrollY;
-  const vh = work / route.workStart;
+  const unit = work / route.workStart;
+  const vh = unit / (Number(getComputedStyle(stage).getPropertyValue('--route-scale')) || 1);
   const flight = work / route.flightEnd;
-  const at = d => work + d * vh;
+  const at = d => work + d * unit;
   const forest = at(route.forestStart), run = at(route.runStart);
   const pixels = at(route.galleryStart), gallery = at(route.galleryEnd);
   const mosaicEnd = pixels + .46 * (gallery - pixels);
@@ -157,7 +161,29 @@ async function run(){
   const about = at(route.landing), locator = india + .62 * (about - india);
   const end = document.getElementById('contact').getBoundingClientRect().top + scrollY;
   report({screens: +(end / vh).toFixed(2), brave:await navigator.brave?.isBrave(),width:innerWidth,height:innerHeight,dpr:devicePixelRatio,vh,flight,work,visible:!document.hidden});
-  routeStart = { y: work, height: vh };
+  routeStart = { y: work, height: unit };
+  if (new URLSearchParams(location.search).has('navigation')) {
+    for (const id of ['work', 'about', 'contact', 'home']) {
+      if (id !== 'home') {
+        scroll(0);
+        await frame();
+        await frame();
+      }
+      const target = document.getElementById(id);
+      const link = document.querySelector(`${id === 'home' ? 'footer' : 'nav'} a[href="#${id}"]`);
+      let previous = scrollY, reversals = 0, steps = 0;
+      link.click();
+      await phase(id, id === 'work' ? 4500 : 7200, null, null, () => {
+        const delta = scrollY - previous;
+        if (delta) steps++;
+        if (id === 'home' ? delta > 1 : delta < -1) reversals++;
+        previous = scrollY;
+      });
+      await report({shot:id, steps, reversals, hash:location.hash, error:round(target.getBoundingClientRect().top)});
+    }
+    await report({done:true});
+    return;
+  }
   if (new URLSearchParams(location.search).has('orbit')) {
     scroll(gallery);
     await phase('prepare Earth', 3000);
@@ -237,9 +263,31 @@ async function run(){
   }
   await phase('disk',2300,.55*flight,(route.captureAt-.001)*flight);
   scroll((route.captureAt+.001)*flight);
-  await phase('capture',2600);
-  await phase('handoff',3300);
+  const captureMs = 2600;
+  const handoffMs = route.descentSeconds * 1000 - captureMs + 100;
+  await phase('capture',captureMs);
+  await phase('handoff',handoffMs);
   report({handoffError:round(scrollY-work)});
+  if (fullRoute && new URLSearchParams(location.search).has('films')) {
+    const stop = at(1);
+    await phase('preview', 1500, work, stop);
+    const buttons = [...document.querySelectorAll('.cf-rail button')];
+    // Exercise the actual selection handler, including the first paint
+    // of each light field. Leave time for each crossfade to finish.
+    const selections = [];
+    await phase('lighting', 1000 * buttons.length, null, null, elapsed => {
+      if (elapsed < 150 + 1000 * selections.length) return;
+      const next = (selections.length + 1) % buttons.length;
+      selections.push(round(performance.now()));
+      buttons[next].click();
+    });
+    await report({selections, scenes:decoded('.cf-feature > img'), lights:document.querySelectorAll('.cf-room .on').length});
+    const threshold = forest + .31 * (run - forest);
+    await phase('exit', 1200, stop, threshold);
+    await phase('landing', 1100, threshold, run);
+    await phase('return to film', 1670, run, stop);
+    return finishPhoneTest();
+  }
   if (fullRoute && new URLSearchParams(location.search).has('flight')) {
     return finishPhoneTest();
   }
@@ -251,8 +299,8 @@ async function run(){
       await phase('reverse ' + pass, 2500, forest, .65 * flight);
       await phase('approach ' + pass, 700, .65 * flight, route.captureAt * flight);
       scroll((route.captureAt + .001) * flight);
-      await phase('capture ' + pass, 2600);
-      await phase('handoff ' + pass, 3300);
+      await phase('capture ' + pass, captureMs);
+      await phase('handoff ' + pass, handoffMs);
       report({handoffError:round(scrollY - work)});
       await phase('cinema ' + pass, 1700, work, forest);
     }

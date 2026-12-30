@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { flightEnd as landing, createDescent, captureAt, blackout, firstLight, elapsedAt, trajectory } from '../src/core/descent.mjs';
+import { flightEnd as landing, createDescent, descentSeconds, captureAt, blackout, firstLight, elapsedAt, trajectory } from '../src/core/descent.mjs';
 
 test('a forward crossing reaches Cineforge without further input',()=>{
   for (const hz of [24,60,120]) {
     let prev=captureAt;
-    for (let i=1;i<=6*hz;i++) {
+    for (let i=1;i<=descentSeconds*hz;i++) {
       const current=trajectory(i/hz,landing);
       assert.ok(current>=prev && current<=landing);
       prev=current;
@@ -26,7 +26,7 @@ test('gravity carries a stopped scroll to Work at different refresh rates', () =
     const advance = createDescent();
     assert.equal(advance(.77, 0, landing), undefined);
     let position = captureAt;
-    for (let i = 1; i <= 6 * hz; i++) {
+    for (let i = 1; i <= descentSeconds * hz; i++) {
       const next = advance(position, i * 1000 / hz, landing);
       if (next == null) break;
       assert.ok(next >= position && next <= landing);

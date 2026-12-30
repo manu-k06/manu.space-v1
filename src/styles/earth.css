@@ -9,7 +9,9 @@
 .earth.in-orbit,.earth.live.orbit-ready {display:block}
 .earth canvas {display:block;width:100%;height:100%}
 .earth.in-orbit:not(.live) {background:url('/deep-space.jpg') center/cover}
-.pf.departed {display:none}
+/* Retain the gallery type across orbit. Only the large artwork leaves
+   the layout, including when a navigation jump skips the entire fade. */
+.pf.departed > :not(.pf-ui) {display:none}
 @media(prefers-reduced-motion:reduce){
   .earth {display:none}
 }

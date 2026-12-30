@@ -30,6 +30,7 @@ export function createGallery(root,world,wake) {
   const backdrops = root.querySelectorAll('.pf-backdrop, .pf-shade');
   const details = uiRoot.querySelectorAll('.cf-meta, .cf-foot');
   let layout, lastOrbit;
+  let galleryPack;
   let loaded=false,ready=false,last,width,height,staticMode;
   const controller = new AbortController();
   let worker,busy=false,pending,submitted;
@@ -71,7 +72,7 @@ export function createGallery(root,world,wake) {
   }
   async function load(w,h,reduced) {
     loaded=true;
-    await Promise.all([prepareImages('pixelforge'), prepareImages('genesis')]);
+    await Promise.all([galleryPack, prepareImages('genesis')]);
     if (controller.signal.aborted) return;
     const featureUrl = imageUrl('/pixelforge/' + feature + '.webp');
     cacheFeature(featureUrl).catch(error => console.error('PixelForge artwork failed', error));
@@ -110,12 +111,14 @@ export function createGallery(root,world,wake) {
     busy=true;
     worker.postMessage(frame);
   }
-  function draw({ gallery, leaving, loadGallery }, reduced, w, h, orbit) {
+  function draw({ gallery, leaving, loadGallery, renderGallery }, reduced, w, h, orbit) {
     const inert=!reduced && (gallery<.86 || leaving);
     // Keep focus changes local to the UI. The wallpaper layers are decorative.
     if (uiRoot.inert !== inert) uiRoot.inert = inert;
     const t = reduced ? 1 : gallery;
-    if (!loaded && loadGallery) load(w,h,reduced);
+    // Fetch the pack ahead of the costly canvas and wallpaper decodes.
+    if (loadGallery) galleryPack ??= prepareImages('pixelforge');
+    if (!loaded && renderGallery) load(w,h,reduced);
     if (!t && last === 0) return;
     const resized = w !== width || h !== height;
     const held = last === t && !resized && reduced === staticMode;
@@ -124,9 +127,13 @@ export function createGallery(root,world,wake) {
     // During the pullback only these layers fade. Avoid invalidating
     // inherited styles on every wallpaper as the sky becomes visible.
     const shot = galleryShot(t, orbit);
-    backdrops.forEach(layer => { layer.style.opacity = shot.backdrop; });
-    // Rasterize the type before its fade and keep it cached for the return.
-    const primeText = !reduced && t > .59 && orbit < .16;
+    // Stagger the full-screen gradients before their fade on the return
+    // from orbit. Keep the much smaller type layers warm throughout.
+    backdrops.forEach((layer, index) => {
+      const warm = !reduced && t === 1 && orbit < (index === 0 ? .31 : .28);
+      layer.style.opacity = primedOpacity(shot.backdrop, warm);
+    });
+    const primeText = !reduced && t > .59;
     heading.style.opacity = primedOpacity(shot.heading, primeText);
     const detailOpacity = primedOpacity(shot.details, primeText && t > .69);
     details.forEach(layer => { layer.style.opacity = detailOpacity; });
@@ -149,12 +156,12 @@ export function createGallery(root,world,wake) {
     root.style.visibility = t ? 'visible' : 'hidden';
     root.classList.toggle('pulling', !reduced && t > .38);
     crop.classList.toggle('zooming', !reduced && t > 0 && shot.pull < 1);
-    bands.forEach((band, row) => band.classList.toggle('primed', !reduced && prepareRow(t, row)));
     const crossing = !reduced && t > 0;
-    // Dropping the forest to zero evicts the sprite layers on mobile.
-    // Keep them rasterized so reversing never reloads them under the mosaic.
-    world.style.opacity = crossing ? primedOpacity(shot.forest, true) : '';
-    const ui = crossing ? primedOpacity(shot.ui, true) : '';
+    // Stop compositing the hidden forest once the wall is opaque. On
+    // reverse, warm the sprites before the mosaic exposes the forest.
+    const warmForest = t < .66;
+    world.style.opacity = crossing ? primedOpacity(shot.forest, warmForest) : '';
+    const ui = crossing ? primedOpacity(shot.ui, warmForest) : '';
     runnerUI.forEach(layer => { layer.style.opacity = ui; });
 
     // Keep the worker surface attached across the pullback. Only submit
@@ -172,13 +179,15 @@ export function createGallery(root,world,wake) {
     crop.style.setProperty('--castle', t > .055 ? Math.max(.001, shot.castle) : 0);
 
     // Skip the wall during the breakup, including on a direct jump to Work.
-    if (!resized && previous <= .395 && t <= .395) return;
+    if (!resized && previous <= .3 && t <= .3) return;
     const frame = featureFrame(layout, shot.pull);
     crop.style.transform = `translateY(${frame.offset}px) scale(${frame.x},${frame.y})`;
     hero.style.transform = `scale(${frame.imageX},${frame.imageY})`;
     bands.forEach((band, row) => {
       const {opacity, scale, offset, roll} = rowFrame(t, row);
-      band.style.opacity = opacity;
+      const prime = !reduced && prepareRow(t, row);
+      band.classList.toggle('primed', prime);
+      band.style.opacity = primedOpacity(opacity, prime);
       band.style.transform = `translateY(${offset}%) rotate(${roll}deg) scale(${scale})`;
     });
     heading.style.transform = `translateY(-50%) scale(${.88 + .12 * (orbit > 0 ? 1 : shot.heading)})`;

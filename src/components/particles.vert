@@ -26,9 +26,9 @@ void main() {
   float near = 1.-smoothstep(.2,4.,p.z);
   float magnitude = pow(point.w,8.);
   float clear = smoothstep(axis.z*1.14,axis.z*1.7+.035,radial);
-  gain = (.13+.77*magnitude+.19*near)*smoothstep(.14,.86,p.z)
+  gain = (.16+.98*magnitude+.24*near)*smoothstep(.14,.86,p.z)
     *(1.-smoothstep(4.,9.,p.z))*(1.-smoothstep(.84,.872,flight))
-    *mix(.38,1.,smoothstep(.035,.235,flight))*clear;
+    *mix(.58,1.,smoothstep(.035,.235,flight))*clear;
   if (gain<.006 || any(greaterThan(abs(uv-.5),vec2(.82)))) {
     gl_Position = vec4(3.,3.,0.,1.);
     return;
@@ -41,7 +41,8 @@ void main() {
   // Project the distance covered during one exposure into screen pixels.
   // Nearby lights cross the frame faster. At rest the kernel is circular.
   vec2 direction = ray/max(.00001,radial)*sign(exposure+.0000001);
-  float travel = min(.104,abs(exposure)*radial/max(.7,p.z))*(.25+.75*pull);
+  float shutter = 1. + 1.6*smoothstep(.795,.85,flight);
+  float travel = min(.104,abs(exposure)*radial/max(.7,p.z))*(.25+.75*pull)*shutter;
   float diameter = max(5.,(5.+9.*magnitude+near*8.+pull*2.)*height/800.);
   trail = travel*height/diameter;
   vec2 corner = vec2(gl_VertexID%2,gl_VertexID/2)-.5;

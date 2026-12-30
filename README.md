@@ -5,12 +5,16 @@ A scroll-driven portfolio built with React, Vite, Lenis, WebGL and Canvas.
 ## Animation architecture
 
 - `src/core/timeline.mjs` defines the section lengths and calculates camera positions.
-  Work is the origin for project distances. One unit equals one small viewport height (100svh).
+  Work is the origin for project distances. One unit is 100svh on desktop and 72svh on small or touch screens.
+  Navigation timing uses scene units, so the shorter mobile route keeps the same pacing.
   The four visual layers share a fixed viewport origin. Only their anchor
   sections occupy document space, including extra reading room for About. The opening flight uses its own normalized coordinate.
 - `src/core/descent.mjs` handles the automatic pull into Work. Each scroll
   controller gets a fresh crossing state. Reversing through Work leaves
   scrolling free until the camera returns below the rearm point.
+- `src/core/cinema.mjs` maps the last part of the flight to the lead
+  poster and gallery camera. Only the lead moves independently. The
+  remaining posters share a camera so reversing restores their depth.
 - `src/core/scroll.js` owns the animation frame and Lenis instance. Geometry
   is measured on resize or invalidation. Scene subscribers update first,
   then painters submit the current camera to the renderers.
@@ -30,7 +34,7 @@ Keep CSS variable ownership local to one scene when using `sceneVariables`.
 
 The desktop route spans 24.3 viewport heights. Work starts at 7.5, About
 at 21.3 and Contact at 24.3. Short screens add only the space needed to read
-the full introduction. The automatic pull still takes 5.8 seconds from the
+the full introduction. The automatic pull takes 6.5 seconds from the
 capture point.
 
 Change physical distances in `src/core/timeline.mjs`. The `pace` function
@@ -66,17 +70,14 @@ updating the tests or the benchmark route.
 
 ## Opening sequence
 
-The wordmark and orbit are in `index.html`. The loader stylesheet and
+The wordmark and progress bar are in `index.html`. The loader stylesheet and
 `src/boot.js` load separately from the app. Vite adds a production
 module preload hint so the browser can fetch the app while the loader
-paints. Direct links and reduced motion skip the orbit.
+paints. Direct links and reduced motion skip the loader.
 
-The orbital trail and light use CSS transforms on separate layers.
-Their motion is independent of the progress bar, which follows real
-readiness events. The phone benchmark samples main-thread animation
-callbacks. To check independent motion, inspect compositor frames in a
-browser trace while the main thread is busy. Callback timing alone cannot
-verify the display rate of CSS animations.
+The progress bar follows readiness events. The phone benchmark measures
+main-thread animation callbacks. Use a device trace to check presentation
+times when the main thread is busy.
 
 The opening waits for Inter, lens initialization and a frame with both sky
 and plasma textures. Phones that preload artwork also wait for the scene
@@ -106,6 +107,11 @@ scene summaries only to that local process. The server closes when finished.
 Use `npm run profile -- --cinema` to isolate the black hole and CineForge.
 It runs three descents with two reverse scrolls. Each handoffError reports
 the distance from the Work anchor in CSS pixels.
+
+For the phone benchmark, append `&full=1&films=1` to the generated link.
+It measures the entrance, six poster selections and the exit into Bone Runner.
+The report includes the selection timestamps in milliseconds from navigation
+start so a device trace can distinguish a stationary scene from an active fade.
 
 Use `npm run profile -- --forest` for the CineForge shutter, forest reveal
 and Bone Runner landing. The first pass includes the initial scene paint.

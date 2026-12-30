@@ -73,6 +73,9 @@
 .hero :is(header,.role) {translate:0 calc(var(--depart,0) * -60px)}
 
 @media(prefers-reduced-motion:no-preference){
+  /* The flight is opaque through blackout. Let the compositor occlude
+     the primed project layers until the first projector light. */
+  .stage {z-index:1}
   .stage.past-flight {visibility:hidden}
   .stage.live-sky .sky-preview,.stage.past-flight .sky-preview {display:none}
   /* Prepare the text shadows before the first swipe and release them

@@ -11,16 +11,21 @@ a:hover,button:hover {color:var(--accent)}
    in svh so hiding the address bar never advances the camera. */
 main {
   --frame:100svh;
+  --route-scale:1;
   --overscan:0px;
   --toolbar:0px;
+}
+/* Shorten physical swipes without shrinking the viewport or About copy. */
+@media (pointer:coarse) and (max-width: 1024px), (max-width: 600px) {
+  main {--route-scale:.72}
 }
 /* Only the anchors move with the document. All shots share the viewport
    origin even when native touch scrolling runs ahead of the next JS frame. */
 @media (prefers-reduced-motion:no-preference) {
   html {overscroll-behavior-y:none}
-  .flight {height:var(--flight-height)}
-  .cinema {height:var(--project-height)}
-  .homecoming {height:calc(var(--exit-length) + var(--read-space,0px))}
+  .flight {height:calc(var(--flight-height) * var(--route-scale))}
+  .cinema {height:calc(var(--project-height) * var(--route-scale))}
+  .homecoming {height:calc(var(--exit-length) * var(--route-scale) + var(--read-space,0px))}
   .outro {height:var(--frame)}
   .stage,.project-stage,.return-frame,.contact-frame {
     position:fixed;

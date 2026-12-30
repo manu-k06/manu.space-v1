@@ -9,33 +9,38 @@ export function About() {
   useEffect(()=>{
     const scene=frame.current;
     const set = sceneVariables(scene);
+    const locator = sceneVariables(scene.querySelector('.geo-point'));
+    const copy = sceneVariables(scene.querySelector('.about-copy'));
     let lastCamera, lastPortrait, lastReduced;
     return onScene(({camera,portrait,reduced,read,viewport})=>{
       const {descent:p,x,y,pan,exit}=camera;
       const leave=ease(exit,.025,.155);
-      set('read',read+'px');
+      copy('read',read+'px');
       set('cover',portrait?ease(read/viewport,.01,.08)*(1-leave):0);
       if (lastCamera?.descent === p && lastCamera.exit === exit &&
           lastPortrait === portrait && lastReduced === reduced) return;
       lastCamera = camera;
       lastPortrait = portrait;
       lastReduced = reduced;
-      set('x',x*100+'vw');
-      set('y',y*100+'lvh');
+      locator('x',x*100+'vw');
+      locator('y',y*100+'lvh');
       set('leave',leave);
-      set('pin',ease(p,.50,.58)*(1-ease(exit,.18,.3)));
-      set('line',ease(p,.56,.625)*(1-ease(p,.765,.81)));
-      set('location',ease(p,.605,.665)*(1-ease(p,.735,.79)));
-      set('coords',ease(p,.63,.69)*(1-ease(p,.755,.81)));
+      locator('pin',ease(p,.50,.58)*(1-ease(exit,.18,.3)));
+      locator('line',ease(p,.56,.625)*(1-ease(p,.765,.81)));
+      locator('location',ease(p,.605,.665)*(1-ease(p,.735,.79)));
+      locator('coords',ease(p,.63,.69)*(1-ease(p,.755,.81)));
       set('shade',(portrait?ease(p,.755,.905):pan)*(1-leave));
-      set('caption',portrait?ease(p,.925,.99):ease(p,.795,.905));
+      copy('caption',portrait?ease(p,.925,.99):ease(p,.795,.905));
       // Give each paragraph room to enter during a short portrait swipe.
       const reveal = portrait ? ease(p,.745,.995) : p;
-      set('hello',portrait ? ease(reveal,0,.42) : ease(p,.795,.905));
-      set('bio',portrait ? ease(reveal,.14,.60) : ease(p,.84,.935));
-      set('curiosity',portrait ? ease(reveal,.30,.74) : ease(p,.865,.955));
-      set('projects',portrait ? ease(reveal,.48,.87) : ease(p,.885,.975));
-      set('closing',portrait ? ease(reveal,.65,1) : ease(p,.905,.995));
+      copy('hello',portrait ? ease(reveal,0,.42) : ease(p,.795,.905));
+      copy('bio',portrait ? ease(reveal,.14,.60) : ease(p,.84,.935));
+      copy('curiosity',portrait ? ease(reveal,.30,.74) : ease(p,.865,.955));
+      copy('projects',portrait ? ease(reveal,.48,.87) : ease(p,.885,.975));
+      copy('closing',portrait ? ease(reveal,.65,1) : ease(p,.905,.995));
+      // Lay out the locator before the pin fades in. Leave the pulse
+      // stopped until the pin is visible so its timing stays unchanged.
+      scene.classList.toggle('approaching',p>.12 && exit<.3 && !reduced);
       scene.classList.toggle('located',p>.5 && exit<.3 && !reduced);
     });
   },[]);

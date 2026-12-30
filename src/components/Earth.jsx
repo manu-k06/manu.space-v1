@@ -59,6 +59,7 @@ export function Earth({gallery}){
       prepared('earth');
     }
     let disposed = false, detailReadyAt = Infinity, blend = 0;
+    let reliefReadyAt = Infinity, relief = 0;
     let keralaReadyAt = Infinity, zoom = 0;
     async function start(){
       started=true;
@@ -72,8 +73,8 @@ export function Earth({gallery}){
         stars: imageUrl('/deep-space.jpg'),
         kerala: imageUrl('/earth/kerala.webp')
       } : null;
-      detailReadyAt = keralaReadyAt = Infinity;
-      blend = zoom = 0;
+      detailReadyAt = keralaReadyAt = reliefReadyAt = Infinity;
+      blend = zoom = relief = 0;
       canvas=document.createElement('canvas');
       if(!canvas.transferControlToOffscreen) return recover();
       try{
@@ -92,6 +93,12 @@ export function Earth({gallery}){
           if (data === 'detail') {
             if (import.meta.env.MODE === 'profile') window.profileMap?.('regional');
             detailReadyAt = performance.now();
+            wakeScenes();
+            return;
+          }
+          if (data === 'relief') {
+            reliefReadyAt = performance.now();
+            previous = -1;
             wakeScenes();
             return;
           }
@@ -145,7 +152,9 @@ export function Earth({gallery}){
       // Finish the texture dissolve even when the camera is stationary.
       const nextZoom = keralaZoom(t, keralaReadyAt, now);
       const nextBlend = ease((now - detailReadyAt) / 500);
-      const blending = nextBlend !== blend || nextZoom !== zoom;
+      const nextRelief = ease((now - reliefReadyAt) / 500);
+      const blending = nextBlend !== blend || nextZoom !== zoom || nextRelief !== relief;
+      relief = nextRelief;
       blend = nextBlend;
       zoom = nextZoom;
       if(t===previous && w===drawnWidth && h===drawnHeight && !blending && t>=1.68) return false;
@@ -153,7 +162,7 @@ export function Earth({gallery}){
       if (resolution.sample(now - lastDraw, t !== previous)) sizeBuffer();
       drawnWidth=w;
       drawnHeight=h;
-      worker.postMessage({w,h,t,x,y,blend,zoom,time:now/1000});
+      worker.postMessage({w,h,t,x,y,blend,zoom,relief,time:now/1000});
       busy=true;
       lastDraw=now;
       previous=t;

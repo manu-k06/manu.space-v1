@@ -1,53 +1,24 @@
-import { imageUrl, prepareImages } from '../core/sceneImages';
+import { imageUrl, prepareImages, warmProjects } from '../core/sceneImages';
 import { primedOpacity, sceneVariables } from '../core/styles.mjs';
 import React from 'react';
-import { forestShot, landing } from '../core/forest.mjs';
+import { controlsEnd, forestShot, landing } from '../core/forest.mjs';
 import { clamp, ease } from '../core/math.mjs';
 import '../styles/genesis.css';
 
-// Seeded trajectories allow a reverse scroll to reassemble the same flare.
-function makeSparks() {
+// Draw only the short landing plume. Trajectories retrace on reverse scroll.
+function landingDust(ctx, w, h, t) {
+  const impact = clamp((t - landing) / .18);
+  ctx.fillStyle = '#ffdcaa';
   let seed = 921;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  return Array.from({length: 320}, (_, i) => {
-    const lane = (i + random()) / 320 - .5;
+  for (let i = 0; i < 150; i++) {
     const depth = random();
-    const drift = random() - .5;
-    const delay = random();
-    return {
-      lane, depth, drift, delay,
-      start: .137 + delay * .063 + Math.abs(lane) * .025,
-      duration: .24 + depth * .13,
-      lift: .035 + delay * .12,
-      size: 1 + depth ** 3 * 3,
-      color: depth > .72 ? '#fff8de' : depth > .36 ? '#c8ff86' : '#6cdb6c'
-    };
-  });
-}
-
-function scatter(ctx, w, h, t, sparks) {
-  ctx.clearRect(0, 0, w, h);
-  const impact = clamp((t - landing) / .18);
-  for (let i = 0; i < sparks.length; i += w < 600 ? 2 : 1) {
-    const {lane, depth, drift, delay, start, duration, lift, size, color} = sparks[i];
-    let x, y, alpha;
-    if (t < landing) {
-      if (t <= start) continue;
-      const u = clamp((t - start) / duration);
-      const spread = 1 - (1 - u) ** 3;
-      const floor = .248 + (depth - .5) * .048;
-      x = .5 + lane * (.23 + .45 * spread) + drift * .12 * u;
-      y = .5 + floor * u * u - lift * u * (1 - u) * 2;
-      alpha = ease(u, 0, .06) * (1 - ease(t, .47 + depth * .08, landing));
-    } else {
-      const u = clamp(impact * 1.45 - delay * .4);
-      x = .5 + lane * (.06 + u * .64);
-      y = .75 - 4 * u * (1 - u) * (.015 + .135 * depth ** 3) + .03 * u * drift;
-      alpha = (1 - u) * ease(u, 0, .08);
-    }
-    if (alpha <= 0) continue;
-    ctx.fillStyle = color;
-    ctx.globalAlpha = alpha * (.4 + depth * .6);
+    const lane = random() - .5;
+    const u = clamp(impact * 1.4 - random() * .4);
+    const x = .5 + lane * (.06 + u * .64);
+    const y = .75 - 4 * u * (1 - u) * (.015 + .13 * depth ** 3);
+    const size = 1 + depth ** 3 * 3;
+    ctx.globalAlpha = (1 - u) * ease(u, 0, .08) * (.35 + depth * .65);
     ctx.fillRect(x * w, y * h, size, size);
   }
   ctx.globalAlpha = 1;
@@ -92,27 +63,16 @@ function paintRun(set,foes,run) {
 
 export function createTransition(world, cinema) {
   const set = sceneVariables(world);
-  const canvas = world.querySelector('canvas');
+  const canvas = world.querySelector('.br-dust');
   const ranger = world.querySelector('.br-ranger');
-  const preview = cinema.querySelector('.cf-preview');
-  let previousShutter;
-  function closeCinema(shutter) {
-    if (shutter === previousShutter) return;
-    previousShutter = shutter;
-    cinema.style.clipPath = shutter ? `inset(${shutter * 50}% 0)` : '';
-    preview.style.scale = shutter ? 1 - .14 * shutter : '';
-    cinema.style.opacity = shutter ? 1 - shutter : '';
-    cinema.style.visibility = shutter === 1 ? 'hidden' : '';
-    cinema.inert = shutter > .3;
-  }
-
+  const theatre = cinema.querySelector('.cf-theatre');
+  let dustReady = false;
   function pose(frame) {
     poseSheet(ranger,frame%6,Math.floor(frame/6),4);
   }
-  const sparks = makeSparks();
   const foes = world.querySelectorAll('.br-foe');
   let last, lastRun, width, height, staticMode, mounted, requested = false;
-  return ({ cinema: travel, forest, run, loadForest }, reduced, w, h) => {
+  return ({ showForest: show, forest, run, loadForest }, reduced, w, h) => {
     const t = reduced ? 1 : forest;
     if (loadForest && !requested) {
       requested = true;
@@ -137,9 +97,6 @@ export function createTransition(world, cinema) {
         world.classList.add('loaded');
       });
     }
-    // Give the forest, mist and spark canvas time to rasterize before the
-    // shutter closes. Their timing stays tied to the same scroll position.
-    const show = reduced || travel > .8;
     const changed = w!==width || h!==height;
     if (show===mounted && t===last && run===lastRun && !changed && staticMode===reduced) return;
     const justRunning=t===1 && last===1 && !changed && staticMode===reduced;
@@ -156,41 +113,50 @@ export function createTransition(world, cinema) {
     staticMode=reduced;
     last=t; width=w; height=h;
     const shot = forestShot(t);
-    closeCinema(reduced ? 0 : shot.shutter);
+    const lift = reduced ? 0 : shot.lift;
+    theatre.style.transform = lift ? `translate3d(0,${-h * .62 * lift}px,0) scale(${1 - .24 * lift})` : '';
+    // Keep the screen cached for the reverse lift. A zero opacity
+    // releases its poster and ambient light layers together.
+    theatre.style.opacity = lift ? primedOpacity(1 - lift, warmProjects) : '';
+    const inactive = !reduced && t >= controlsEnd;
+    if (cinema.inert !== inactive) cinema.inert = inactive;
     if (show !== mounted || justSwitchedMode) {
       mounted = show;
       world.parentElement.style.backgroundColor = show && !reduced ? '#000' : '';
-      world.style.visibility = show ? 'visible' : 'hidden';
+      world.style.visibility = show || warmProjects ? 'visible' : 'hidden';
     }
-    if (!show) return;
+    if (!show && !warmProjects) return;
 
-    set('light', shot.flash);
-    set('beam', shot.span);
     set('forest', primedOpacity(shot.reveal, !reduced));
+    set('haze', shot.haze);
+    set('descent', (1 - shot.mist) * 52 + '%');
     set('zoom', shot.zoom);
     set('drift', shot.mist);
     set('pool', shot.pool);
-    set('arrival', primedOpacity(shot.arrival, t > .3));
-    set('drop', (-.62 * (1 - shot.fall ** 2) * h) + 'px');
+    set('arrival', primedOpacity(shot.arrival, !reduced && warmProjects));
+    ranger.style.transform = shot.fall < 1
+      ? `translateY(${-.61 * h * (1 - shot.fall ** 2)}px)`
+      : '';
     set('hit', shot.hit);
     set('burst', shot.burst);
-    // Prepare the title separately from the sprite sheet and impact.
-    set('title', primedOpacity(shot.title, t > .21));
-    set('links', shot.links);
-    pose(shot.fall === 1 ? runFrame(run) : Math.floor(shot.fall * 12));
-    const drawing = t < .85;
-    canvas.hidden = !drawing;
-    if (!drawing) return;
+    // Keep text layers ready through the jump and the reverse pass.
+    set('title', primedOpacity(shot.title, !reduced));
+    set('links', primedOpacity(shot.links, !reduced));
+    pose(shot.fall < 1 ? Math.floor(shot.fall * 12) : runFrame(run));
+    const drawing = t >= landing && t < .85;
+    canvas.style.opacity = primedOpacity(drawing ? 1 : 0, !reduced);
+    if (!drawing && !changed && dustReady) return;
     // A single resolution-capped layer, only active while scrolling.
     const scale = Math.min(1,960/w,(w < 600 ? 540 : 720)/h);
     const cw = Math.round(w*scale), ch = Math.round(h*.5*scale);
     if (canvas.width!==cw || canvas.height!==ch) {
       canvas.width=cw; canvas.height=ch;
     }
+    dustReady = true;
     const ctx=canvas.getContext('2d');
     ctx.setTransform(cw/w,0,0,ch*2/h,0,-ch*.8);
-    if (t > .137) scatter(ctx,w,h,t,sparks);
-    else ctx.clearRect(0,0,w,h);
+    ctx.clearRect(0,0,w,h);
+    if (drawing) landingDust(ctx,w,h,t);
   };
 }
 
@@ -198,13 +164,13 @@ export function Genesis({world,project}) {
   return <section ref={world} className="genesis" aria-label="Bone Runner">
     <div className="br-forest" aria-hidden="true"/>
     <div className="br-mist" aria-hidden="true"/>
-    <div className="br-slit" aria-hidden="true"/>
+    <div className="br-haze" aria-hidden="true"/>
     <div className="br-pool" aria-hidden="true"/>
     <div className="br-shadow" aria-hidden="true"/>
     <div className="br-foe" aria-hidden="true"><i/></div>
     <div className="br-foe" aria-hidden="true"><i/></div>
     <div className="br-ranger" aria-hidden="true"><i/></div>
-    <canvas hidden aria-hidden="true"/>
+    <canvas className="br-dust" aria-hidden="true"/>
     <div className="br-title">
       <span>· Genesis ·</span>
       <h2>Bone Runner</h2>

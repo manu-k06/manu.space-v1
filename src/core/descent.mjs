@@ -5,14 +5,15 @@ import { progress } from './math.mjs';
 export const flightEnd = 1.061;
 export const captureAt = .795;
 export const blackout = .925;
-export const firstLight = .948;
+export const firstLight = .933;
+export const descentSeconds = 6.5;
 const descent = [
   [0,captureAt,.018],
   [1.45,.865,.065],
   [2.65,blackout,.032],
-  [3.38,firstLight,.032],
-  [4.55,.993,.054],
-  [5.8,flightEnd,0]
+  [2.9,firstLight,.032],
+  [4.62,.993,.046],
+  [descentSeconds,flightEnd,0]
 ];
 
 // Cubic Hermite interpolation joins adjacent positions at the specified

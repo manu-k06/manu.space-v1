@@ -49,14 +49,18 @@ async function initialize({canvas, preloading, compact, textures: packed, origin
     }
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,name === 'stars' ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    if (['terrain','cities','kerala','periyar','relief'].includes(name)) {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    }
     // The sky is magnified throughout the orbit. Keep only the native level.
     if (name !== 'stars') gl.generateMipmap(gl.TEXTURE_2D);
     gl.uniform1i(uniform(name),unit);
   }
 
   const widths = compact
-    ? {dayMap:2048, nightMap:2048, clouds:1536, stars:3072, kerala:2880, terrain:2304, cities:3072, periyar:2496}
-    : {dayMap:4096, nightMap:4096, clouds:3072, stars:4096, kerala:2880, terrain:3840, cities:4096, periyar:3840};
+    ? {dayMap:2048, nightMap:2048, clouds:1536, stars:3072, kerala:2880, terrain:2304, cities:3072, periyar:2496, relief:1024}
+    : {dayMap:4096, nightMap:4096, clouds:3072, stars:4096, kerala:2880, terrain:3840, cities:4096, periyar:3840, relief:1280};
+  const reliefMix = uniform('reliefMix');
   const detailMix = uniform('detailMix');
   const localZoom = uniform('localZoom');
 
@@ -81,6 +85,13 @@ async function initialize({canvas, preloading, compact, textures: packed, origin
       await refine({periyar}, ['periyar'], textures.length + 2, 'periyar');
     } catch (error) {
       console.warn('Keeping the wider Kerala view', error);
+      return;
+    }
+    // Optional hill shading never delays the higher-priority satellite image.
+    try {
+      await refine({relief: '/earth/relief.webp'}, ['relief'], textures.length + 3, 'relief');
+    } catch (error) {
+      console.warn('Using satellite colours without terrain shading', error);
     }
   }
   for (const [unit,[name,url]] of textures.entries()) {
@@ -106,13 +117,14 @@ async function initialize({canvas, preloading, compact, textures: packed, origin
     }
   }
   if(gl.getError()!==gl.NO_ERROR) throw Error('Earth texture upload failed');
-  function draw({w,h,t,time,x=0,y=0,blend=0,zoom=0}) {
+  function draw({w,h,t,time,x=0,y=0,blend=0,zoom=0,relief=0}) {
     if(canvas.width!==w || canvas.height!==h){
       canvas.width=w;
       canvas.height=h;
       gl.viewport(0,0,w,h);
     }
     gl.uniform1f(detailMix, blend);
+    gl.uniform1f(reliefMix, relief);
     gl.uniform1f(localZoom, zoom);
     gl.uniform2f(size,w,h);
     gl.uniform2f(focus,x,y);

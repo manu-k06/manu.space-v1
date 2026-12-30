@@ -44,7 +44,7 @@ export function interstellar(gl,link,count) {
     gl.useProgram(program);
     return Object.fromEntries(names.split(' ').map(key=>[key,gl.getUniformLocation(program,key)]));
   }
-  const a = uniforms(air,'eye scale flight seconds stroke dt strength history fog axis');
+  const a = uniforms(air,'eye scale flight seconds stroke dt strength history fog axis hasWake');
   gl.uniform1i(a.history,6);
   gl.uniform1i(a.fog,7);
   const d = uniforms(dust,'eye scale flight seconds medium height axis exposure');
@@ -84,6 +84,7 @@ export function interstellar(gl,link,count) {
   const fb = gl.createFramebuffer();
   const fields = [gl.createTexture(),gl.createTexture()];
   let width,height,index=0,last=0,inside=false;
+  let hasWake=false;
   let x=.5,y=.5,panX=0,panY=0;
   const axis = new Float32Array(3);
   let exposure = 0, lastFlight = 0;
@@ -143,6 +144,10 @@ export function interstellar(gl,link,count) {
         y=pointer.y;
       }
       inside = pointer.inside;
+      if (inside && !hasWake) {
+        hasWake = true;
+        gl.uniform1i(a.hasWake, 1);
+      }
       last = seconds;
       gl.uniform4f(a.stroke,pointer.x,pointer.y,x,y);
       gl.uniform1f(a.dt,dt);

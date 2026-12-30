@@ -17,8 +17,8 @@ out vec4 color;
 
 const float PI = 3.14159265;
 const float critical = 2.59807621;
-const vec3 silver = vec3(.75,.86,1.0);
-const vec3 hot = vec3(1.,.956,.874);
+const vec3 silver = vec3(.60,.80,1.0);
+const vec3 hot = vec3(1.,.945,.82);
 
 mat2 rotate(float a) {
   return mat2(cos(a),sin(a),-sin(a),cos(a));
@@ -52,7 +52,9 @@ float plasma(float r, float azimuth, float lod) {
   float age = fract(phase);
   float otherAge = fract(phase+.5);
   float turns = .84*pow(3./r,1.5);
-  float longitude = azimuth/(2.*PI) + .21*height - .042*seconds - .14*flight;
+  // Keep the inner lanes advancing as the camera crosses the rim.
+  float plungeTurns = .12*smoothstep(.795,.896,flight);
+  float longitude = azimuth/(2.*PI) + .21*height - .042*seconds - .14*flight - plungeTurns;
   float shear = turns-.336;
   vec2 parcelA = vec2(longitude-shear*(age-.5),height);
   vec2 parcelB = vec2(longitude-shear*(otherAge-.5)+.362,height);
@@ -92,6 +94,10 @@ void main() {
 
   for (int pass=0; pass<3; pass++) {
     float u = inverseRadius(impact,angle + float(pass)*PI);
+    // Once captured, the ray table stays at one. Escaping rays stay at
+    // zero after their last crossing. Only terminate on saturated samples
+    // so interpolated ring pixels retain all three passes.
+    if (u >= 1. || (pass > 0 && u == 0.)) break;
     if (u <= 1./24. || u >= .45) continue;
     float r = 1./u;
     float density = smoothstep(2.24,3.02,r)*(1.-smoothstep(10.,24.,r));
@@ -131,7 +137,7 @@ void main() {
   }
 
   // A soft shoulder retains detail in the hottest, approaching plasma.
-  light = 1.-inversesqrt(1.+2.65*light+1.55*light*light);
+  light = 1.-inversesqrt(1.+2.75*light+2.45*light*light);
   float shadow = 1.-smoothstep(critical-width,critical+width,impact);
   float opacity = max(shadow,1.-transmission);
   opacity = max(opacity,max(light.r,max(light.g,light.b)));

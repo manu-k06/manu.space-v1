@@ -57,18 +57,26 @@ export function Flight() {
     const hero = stage.querySelector('.hero');
     const letters = hero.querySelectorAll('h1 span');
 
-    let last, aspect;
+    let last, aspect, lastLive;
     return onScene(({flight:position,aspect:ratio})=>{
-      if (last===position && aspect===ratio) return;
+      const live = stage.classList.contains('live-sky');
+      if (last===position && aspect===ratio && lastLive===live) return;
+      lastLive=live;
       last=position;
       aspect=ratio;
       const view = cameraAt(position,aspect);
       camera.current = view;
       if (position>.55 && position<.88) scrub.current?.();
-      set('drift',Math.min(.85,position));
       set('dark',ease(position,.917,blackout));
-      set('sky',1-ease(position,.838,.88));
-      set('clouds',ease(position,.02,.21)*(1-ease(position,.4,.64)));
+      // The live canvas owns these effects. Updating inherited CSS values
+      // for its hidden preview would restyle the stage on every frame.
+      if (!live) {
+        set('drift',Math.min(.85,position));
+        set('sky',1-ease(position,.838,.88));
+        set('clouds',ease(position,.02,.21)*(1-ease(position,.4,.64)));
+        set('light',view.light);
+        set('film-light',view.filmLight);
+      }
       const departure = ease(position,.055,.19);
       if (departure<1 || hero.style.visibility!=='hidden') {
         hero.style.visibility = departure === 1 ? 'hidden' : 'visible';
@@ -82,8 +90,6 @@ export function Flight() {
         });
 
       }
-      set('light',view.light);
-      set('film-light',view.filmLight);
       stage.classList.toggle('past-flight', position >= blackout);
       hero.classList.toggle('in-view', departure < 1);
     });

@@ -3,6 +3,7 @@ precision highp float;
 precision highp sampler3D;
 
 uniform sampler2D history;
+uniform bool hasWake;
 uniform sampler3D fog;
 uniform vec3 eye,axis;
 uniform vec2 scale;
@@ -70,6 +71,8 @@ vec2 filaments(vec2 ray) {
   float clear = smoothstep(axis.z*1.18+.04,axis.z*1.65+.31,radius);
   // Foreground wisps drift across the distant source, then pass the eye.
   clear = mix(.64+.36*clear,clear,smoothstep(.38,.545,flight));
+  // The expanding shadow masks the entire column, including scattered light.
+  if (clear == 0.) return vec2(0.);
   float weight = smoothstep(.32,.48,flight)*(1.-smoothstep(.827,.867,flight));
   float trans = 1., light = 0.;
   const float spacing = .65;
@@ -95,7 +98,9 @@ vec2 filaments(vec2 ray) {
 void main() {
   vec2 size = vec2(textureSize(history,0));
   vec2 uv = gl_FragCoord.xy/size;
-  vec2 v = advect(uv,vec2(1./size.x,0.));
+  // Touch scrolling never injects velocity. The history remains neutral
+  // until the first pointer stroke, so all six history reads are redundant.
+  vec2 v = hasWake ? advect(uv,vec2(1./size.x,0.)) : vec2(0.);
   vec2 ray = (uv-axis.xy)*scale - v*.068;
   field = vec4((128.+127.*v)/255.,.89*cloud(ray)+.86*filaments(ray));
 }

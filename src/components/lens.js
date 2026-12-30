@@ -1,5 +1,6 @@
 import { flightAssets } from '../core/quality.mjs';
 import { interstellar } from './interstellar';
+import projection from './space.vert?raw';
 import composite from './space.frag?raw';
 import source from './accretion.frag?raw';
 import { rayTexture } from './disk';
@@ -66,7 +67,7 @@ function link(gl,fragment,vert=vertex) {
 
 export function createLens(gl,onTextureError,quality,origin = location.origin) {
   const program = link(gl,source);
-  const optics = link(gl,composite);
+  const optics = link(gl,composite,projection);
   const framebuffer = gl.createFramebuffer();
   // At long range the whole emitter fits in a small square. Keep its
   // pixel scale identical to the main buffer, including subpixel motion.
@@ -93,7 +94,6 @@ export function createLens(gl,onTextureError,quality,origin = location.origin) {
   gl.uniform1i(gl.getUniformLocation(optics,'galaxy'),3);
   gl.uniform1i(gl.getUniformLocation(optics,'bending'),4);
   gl.uniform1i(gl.getUniformLocation(optics,'medium'),6);
-  gl.uniform1i(gl.getUniformLocation(optics,'plasmaMap'),5);
   let previousWidth, previousHeight, attached;
   gl.useProgram(program);
   const locations = {};
@@ -185,6 +185,10 @@ export function createLens(gl,onTextureError,quality,origin = location.origin) {
       gl.activeTexture(gl.TEXTURE2);
       gl.bindTexture(target,buffer);
       if (!small && (width !== previousWidth || height !== previousHeight)) {
+        // The broadest bloom in space.frag samples lod + 6.4. Include
+        // both levels for interpolation and skip the unused mip tail.
+        const lod = Math.log2(Math.max(1, height / 640));
+        gl.texParameteri(target, gl.TEXTURE_MAX_LEVEL, Math.ceil(lod + 6.4));
         gl.texImage2D(target,0,gl.RGBA8,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
         gl.generateMipmap(target);
         previousWidth = width;

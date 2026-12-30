@@ -3,19 +3,26 @@ precision highp float;
 uniform vec2 size;
 uniform float travel,seconds;
 uniform sampler2D dayMap,nightMap,clouds,stars,kerala;
-uniform sampler2D terrain,cities,periyar;
+uniform sampler2D terrain,cities,periyar,relief;
+uniform float reliefMix;
 uniform float localZoom;
 uniform float detailMix;
 uniform vec2 home;
 uniform float solar;
 in vec2 skyUV;
+in vec3 groundRay;
+in vec4 cloudRays;
+flat in float keralaLevel, periyarLevel, slopeLevel, regionalLevel;
+flat in vec3 atmosphere;
+flat in vec4 globeRotation;
+flat in float longitude;
 flat in float skyGain, approach, radius, farView;
 flat in vec2 center, bearing, source;
 flat in vec3 sun;
 flat in float height, fraction, lightCenter, dawn;
 out vec4 color;
 const float PI=3.14159265;
-mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+mat2 turn(vec2 cs){return mat2(cs.x,cs.y,-cs.y,cs.x);}
 
 // Equirectangular NASA tiles. Blend inside the geographic boundary, well
 // before mip filters can pick up the opposite side of a regional texture.
@@ -72,30 +79,45 @@ vec3 daySide(vec2 uv, vec2 location, float footprint, vec3 n, vec3 sun, float cl
 
 // The Sentinel-2 mosaic is north-up, centred on the locator. VIIRS supplies
 // the broad light field. Reflectance supplies fine structure at twilight.
-vec3 twilight(vec2 uv, float radius, vec3 radiance) {
-  float lod = mapLevel(periyar, radians(.87), size.y*radius);
-  vec3 albedo = textureLod(periyar, uv, lod).rgb;
-  vec3 neighbourhood = textureLod(periyar, uv, lod+1.8).rgb;
+vec3 twilight(vec2 uv, vec3 radiance) {
+  vec3 albedo = textureLod(periyar, uv, periyarLevel).rgb;
+  vec3 neighbourhood = textureLod(periyar, uv, periyarLevel+1.65).rgb;
+  float slope = 0.;
+  if (reliefMix > 0.) {
+    slope = textureLod(relief, uv, slopeLevel).b - .5;
+  }
   float micro = dot(albedo-neighbourhood, vec3(.5,.4,.1));
   float water = smoothstep(.012,.073,albedo.b-albedo.r);
   float developed = smoothstep(.17,.51,albedo.r+.56*micro) * (1.-water);
   float energy = smoothstep(.055,.85,radiance.r);
   vec3 ground = albedo*vec3(.53,.70,.95) + vec3(.003,.018,.052);
-  ground += vec3(.24,.36,.54)*micro;
+  ground += vec3(.37,.55,.71)*micro;
+  ground *= 1. + slope * reliefMix * .81 * (1. - developed);
   ground = mix(ground,vec3(.008,.074,.135)+albedo*.14,water*.81);
   vec3 lights = vec3(1.,.62,.29)*energy*developed*(.31+developed*.39);
   lights += radiance*vec3(.118,.078,.046)*(1.-water);
   return max(ground,vec3(0.)) + lights;
 }
 
+// Mapzen terrain between the 12-degree VIIRS image and the local
+// Sentinel mosaic. Both crops share the same geographic origin.
+vec3 regional(vec2 uv, float radius, vec3 detail, vec3 halo) {
+  vec2 reliefData = textureLod(relief, uv, regionalLevel).rg;
+  float land = smoothstep(.07, .24, reliefData.r);
+  float elevation = max(0., reliefData.r - .29);
+  vec3 hills = vec3(.055,.108,.135) + elevation * vec3(.07,.096,.13);
+  hills *= 1. + (reliefData.g - .5) * 1.25;
+  vec3 ground = mix(vec3(.009,.037,.069), hills, land);
+  vec3 city = detail * vec3(.78,.59,.39) + halo * vec3(.19,.12,.075);
+  // Reduce the coarse VIIRS glow as the field of view narrows.
+  float exposure = mix(.84, .26, smoothstep(22., 78., radius));
+  return ground + city * mix(.18, exposure, land);
+}
+
 vec3 surface(vec3 n,vec3 sun,float approach,float radius) {
-  // Roll the ground track east towards the Indian Ocean.
-  // Rotate the camera to nadir before magnifying the local map.
-  float lockOn=smoothstep(1.,1.49,travel);
   vec3 g=n;
-  g.xy=turn(mix(.22-.31*approach,0.,lockOn))*g.xy;
-  g.yz=turn(mix(.49+.17*approach,-radians(home.y),lockOn))*g.yz;
-  float longitude=mix(mix(.88,1.38,approach)+.019*sin(seconds*.044),radians(home.x),lockOn);
+  g.xy=turn(globeRotation.xy)*g.xy;
+  g.yz=turn(globeRotation.zw)*g.yz;
   vec2 geo=vec2(atan(g.x,g.z)+longitude,asin(clamp(g.y,-1.,1.)));
   vec2 uv=.5+geo/vec2(2.*PI,-PI);
   // NASA Black Marble, 12 degrees square. Feather before the texture boundary.
@@ -104,25 +126,28 @@ vec3 surface(vec3 n,vec3 sun,float approach,float radius) {
   vec3 lights=vec3(0.);
   if(local>0.){
     vec2 coord=.5+offset;
-    float level=max(0.,log2(float(textureSize(kerala,0).x)/(size.y*radius*radians(12.)))-.48);
-    vec3 detail=textureLod(kerala,coord,level).rgb;
+    vec3 detail=textureLod(kerala,coord,keralaLevel).rgb;
     vec2 tile = offset * (vec2(12.) / vec2(.87,.58));
-    float edge = max(abs(tile.x),abs(tile.y));
-    float amount = smoothstep(16.,84.,radius)*(1.-smoothstep(.32,.49,edge));
-    // In the fully resolved close-up, skip the lower-resolution bloom taps.
-    if (amount >= 1. && local >= 1.) return twilight(.5+tile,radius,detail);
-    vec3 soft=textureLod(kerala,coord,level+1.45).rgb;
-    vec3 sharp=detail+.62*(detail-soft);
-    vec3 halo=textureLod(kerala,coord,level+4.1).rgb;
-    lights=max(sharp,detail*.62)*vec3(.93,.89,.95)+halo*vec3(.12,.089,.041);
-    lights+=vec3(.001,.009,.025);
-    if (localZoom > 0. && radius > 16.) {
-      // Lower exposure as the large city halos resolve into streets. The
-      // regional night map stays visible beyond the satellite footprint.
-      float approachMix = smoothstep(16.,68.,radius);
-      lights = mix(lights, vec3(.008,.022,.052)+.14*soft, approachMix);
-      if (amount > 0.) lights = mix(lights, twilight(.5+tile,radius,detail), amount);
+    // Fade before any edge of the satellite crop reaches full contrast.
+    // Drive exposure by angular scale so the pullback retraces the descent.
+    float amount = smoothstep(22., 81., radius) * (1.-smoothstep(.27,.49,length(tile)));
+    if (localZoom > 0. && amount >= 1. && local >= 1.) {
+      return twilight(.5+tile, detail);
     }
+    vec2 region = offset * 3.;
+    float weight = localZoom > 0. ? reliefMix * smoothstep(6., 27., radius)
+      * (1.-smoothstep(.35,.49,length(region))) : 0.;
+    vec3 halo=textureLod(kerala,coord,keralaLevel+4.1).rgb;
+    // Once the relief crop fills the view, only the halo and radiance
+    // contribute. Skip the extra trilinear sample used for sharpening.
+    if (weight < 1.) {
+      vec3 soft=textureLod(kerala,coord,keralaLevel+1.45).rgb;
+      vec3 sharp=detail+.48*(detail-soft);
+      lights=max(sharp,detail*.62)*vec3(.93,.89,.95)+halo*vec3(.12,.089,.041);
+      lights+=vec3(.001,.009,.025);
+    }
+    if (weight > 0.) lights = mix(lights, regional(.5+region, radius, detail, halo), weight);
+    if (localZoom > 0. && amount > 0.) lights = mix(lights, twilight(.5+tile,detail), amount);
     if(local>=1.) return lights;
   }
   float footprint = size.y*radius*max(.085,n.z);
@@ -200,31 +225,50 @@ vec3 sunrise(vec3 scene,vec2 delta,vec2 normal,float altitude,float pixel){
   return sqrt(min(hdr,vec3(.44))+.56*(1.-exp(-hot/.56)));
 }
 
+// Reuse the orbital cloud field at two scales. The nearer deck expands
+// faster, while the lower one casts a displaced shadow onto the terrain.
+vec3 descentAir(vec3 ground, vec2 p) {
+  if (atmosphere.x <= 0.) return ground;
+  vec4 uv=vec4(.664,.37,.769,.465)+cloudRays/groundRay.z;
+  vec2 upper=uv.xy, lower=uv.zw;
+  float cirrus=textureLod(clouds,upper,0.).r;
+  float mist=textureLod(clouds,lower,0.).r;
+  float shadow=textureLod(clouds,lower+vec2(-.004,.007),.9).r;
+  float gap=smoothstep(.065,.43,length(p));
+  float high=smoothstep(.29,.84,cirrus)*atmosphere.y;
+  float low=smoothstep(.31,.87,mist)*atmosphere.z;
+  float veil=(.38*high+.48*low)*mix(.22,1.,gap);
+  float haze=atmosphere.x*(.072+.066*p.y);
+  vec3 transmitted=ground*(1.-.21*atmosphere.z*gap*smoothstep(.25,.82,shadow));
+  vec3 air=mix(transmitted,vec3(.19,.32,.50),haze);
+  return mix(air,vec3(.54,.63,.76)+ground*.24,veil);
+}
+
 void main(){
   float aspect=size.x/size.y;
   vec2 p=(gl_FragCoord.xy-.5*size)/size.y;
   vec3 rgb=vec3(0.);
-  vec2 q=(p-center)/radius;
-  // Once the camera faces Kerala, bypass the sun, atmosphere and sky.
-  if(travel>=1.49 && travel<=2.08 && dot(q,q)<.5){
-    vec3 ground=surface(vec3(q,sqrt(1.-dot(q,q))),vec3(0.,0.,-1.),approach,radius);
-    color=vec4(ground*(1.-.32*dot(p/vec2(aspect,1.),p/vec2(aspect,1.))),1.);
-    return;
-  }
+  vec2 q=groundRay.xy/groundRay.z;
   float radial=length(q);
   float distanceToEdge=radial-1.;
   float aa=1./(size.y*radius);
-  float facing=max(0.,dot(q,bearing)/max(radial,.00001));
-  float squared=facing*facing;
-  float skyLight=.08+.92*squared*squared;
+  float vignette=1.-.32*dot(p/vec2(aspect,1.),p/vec2(aspect,1.));
   if (distanceToEdge > -aa) {
     rgb=textureLod(stars,skyUV,0.).rgb*skyGain+vec3(.002,.004,.011);
   }
-  if(distanceToEdge<aa){
-    vec3 n=normalize(vec3(q,sqrt(max(0.,1.-dot(q,q)))));
-    vec3 ground=surface(n,sun,approach,radius);
+  if (distanceToEdge < aa) {
+    vec3 n=vec3(q,sqrt(max(0.,1.-dot(q,q))));
+    vec3 ground=descentAir(surface(n,sun,approach,radius),p);
+    // Far from the limb no sky, solar disk or atmospheric rim contributes.
+    if (travel >= 1. && travel <= 2.4 && radial < .54) {
+      color=vec4(ground*vignette,1.);
+      return;
+    }
     rgb=mix(ground,rgb,smoothstep(-aa,aa,distanceToEdge));
   }
+  float facing=max(0.,dot(q,bearing)/max(radial,.00001));
+  float squared=facing*facing;
+  float skyLight=.08+.92*squared*squared;
   // Broad Rayleigh falloff with a thinner bright band at grazing angles.
   float d=abs(distanceToEdge);
   float outside=step(0.,distanceToEdge);
@@ -239,7 +283,7 @@ void main(){
     vec3 lit=sunrise(rgb,p-source,bearing,distanceToEdge*radius,1./size.y);
     rgb=mix(rgb,lit,dawn);
   }
-  rgb*=1.-.32*dot(p/vec2(aspect,1.),p/vec2(aspect,1.));
+  rgb*=vignette;
   float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
   color=vec4(rgb+(grain-.5)/255.,1.);
 }

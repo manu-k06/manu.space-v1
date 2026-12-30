@@ -42,6 +42,11 @@ export function prepareImages(scene) {
 
 export const preloadScenes = compact && !navigator.connection?.saveData && Object.keys(packs).length > 0;
 
+// Desktop uses the original image URLs. It can still prime the project
+// layers during the opening without downloading the mobile packs.
+export const warmProjects = preloadScenes || (!compact && !navigator.connection?.saveData
+  && !matchMedia('(prefers-reduced-motion: reduce)').matches);
+
 export function warmScenes(report) {
   if (!preloadScenes) return;
   // Let the first flight textures take priority, then fetch two scenes at a time.

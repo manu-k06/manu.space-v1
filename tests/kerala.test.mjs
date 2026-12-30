@@ -28,3 +28,14 @@ test('desktop adapts to sustained misses without going below native CSS density'
   assert.equal(res.ratio(1200/720, 720, 1.25), 1);
   assert.equal(res.ratio(1200/720, 720, 1), 1);
 });
+
+test('descent cruises through the cloud pass and brakes to a stop at the pin', () => {
+  const zoom = t => keralaZoom(t, 0, 2000);
+  const speed = t => (zoom(t + .001) - zoom(t - .001)) / .002;
+  assert.ok(speed(1.24) < .002);
+  assert.ok(speed(1.68) < .002);
+  assert.ok(speed(1.31) < speed(1.40));
+  assert.ok(speed(1.61) < speed(1.52));
+  assert.ok(Math.abs(speed(1.40) - speed(1.52)) < 1e-8);
+  assert.ok(Math.abs(zoom(1.46) - 3.65 / 2) < 1e-8);
+});

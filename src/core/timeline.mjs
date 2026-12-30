@@ -1,3 +1,4 @@
+import { controlsEnd, filmEnd } from './forest.mjs';
 import { clamp, ease, progress } from './math.mjs';
 import { captureAt, flightEnd } from './descent.mjs';
 
@@ -6,12 +7,13 @@ import { captureAt, flightEnd } from './descent.mjs';
 export const workStart = 7.5;
 export const preroll = 1.1;
 export const forestStart = 1.5;
-export const runStart = 3.3;
-export const galleryStart = 4.8;
-export const galleryEnd = 7.05;
-export const orbitStart = 7.3;
-export const india = 10.4;
-export const landing = 13.8;
+// Keep the transition short without changing the length of later shots.
+export const runStart = forestStart + 1.1;
+export const galleryStart = runStart + 1.5;
+export const galleryEnd = galleryStart + 2.25;
+export const orbitStart = galleryEnd + .25;
+export const india = orbitStart + 3.1;
+export const landing = india + 3.4;
 export const exitLength = 3;
 export const galleryFadeEnd = .32;
 export const earthPreload = runStart + .35;
@@ -35,26 +37,35 @@ function flightAt(position) {
   return captureAt * pace(clamp(position / captureAt), .88, .7);
 }
 
-export function projectAt(distance, reduced = false) {
+export function projectAt(distance, reduced = false, settled = false, preparing = false) {
   const entered = distance >= -preroll;
   const cinema = reduced ? 1 : pace(progress(distance, 0, forestStart), .8, .55);
   const forest = pace(progress(distance, forestStart, runStart), .95, .55);
   const gallery = pace(progress(distance, galleryStart, galleryEnd), .83, .6);
+  // Only release the poster layers once the camera has stopped or the
+  // swipe has carried us far enough to need the forest behind the film.
+  const loadGallery = reduced || distance > .8;
+  const previewRested = settled && loadGallery;
+  const showForest = reduced || cinema >= .8 || previewRested;
   return {
     cinema,
     forest,
     gallery,
     // Keep both encounters in sync with the runner and the moving ground.
     run: pace(progress(distance, runStart, galleryStart), .83, .83),
-    interactive: cinema > .36 && forest < .063,
+    interactive: cinema > .36 && forest < controlsEnd,
     runnerActive: reduced || (forest >= .83 && gallery === 0),
     visible: entered && gallery < .24,
-    inCinema: entered && forest < .205,
-    inPosters: entered && cinema < .415,
+    inCinema: entered && forest < filmEnd,
+    inPosters: entered && !showForest,
     leaving: distance > orbitStart + .2,
     // Start downloads in physical scroll space, independent of easing.
-    loadForest: reduced || distance > -preroll,
-    loadGallery: reduced || distance > .55
+    // Prime decoded images and the mosaic without advancing the timeline.
+    loadForest: preparing || reduced || distance > -preroll,
+    loadGallery: preparing || loadGallery,
+    // A continuous swipe must still prepare both scenes before the transition.
+    showForest,
+    renderGallery: preparing || reduced || cinema >= .92 || previewRested
   };
 }
 

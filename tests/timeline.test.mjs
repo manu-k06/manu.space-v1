@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { layoutStyle, frameAt, projectAt, workStart, landing, exitLength } from '../src/core/timeline.mjs';
+import { layoutStyle, frameAt, projectAt, workStart, forestStart, runStart, galleryStart, galleryEnd, orbitStart, india, landing, exitLength } from '../src/core/timeline.mjs';
 import { captureAt, flightEnd } from '../src/core/descent.mjs';
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-10, `${a} != ${b}`);
@@ -9,17 +9,27 @@ const layout = {
   travel: 6000 / flightEnd, readSpace: 0, reduced: false
 };
 
-test('the pinned route ends at 24.3 screens, excluding extra reading space', () => {
-  close(workStart + landing + exitLength, 24.3);
+test('the pinned route ends at 23.6 screens, excluding extra reading space', () => {
+  close(workStart + landing + exitLength, 23.6);
   assert.equal(layoutStyle['--flight-height'], '750svh');
-  assert.equal(layoutStyle['--project-height'], '1380svh');
+  assert.equal(layoutStyle['--project-height'], '1310svh');
   assert.equal(layoutStyle['--exit-length'], '300svh');
+});
+
+test('only the forest transition is compressed', () => {
+  close(forestStart, 1.5);
+  close(runStart - forestStart, 1.1);
+  close(galleryStart - runStart, 1.5);
+  close(galleryEnd - galleryStart, 2.25);
+  close(orbitStart - galleryEnd, .25);
+  close(india - orbitStart, 3.1);
+  close(landing - india, 3.4);
 });
 
 test('all project shots remain reversible and slow before each cut', () => {
   for (const [key, start, end] of [
-    ['cinema', 0, 1.5], ['forest', 1.5, 3.3],
-    ['run', 3.3, 4.8], ['gallery', 4.8, 7.05]
+    ['cinema', 0, forestStart], ['forest', forestStart, runStart],
+    ['run', runStart, galleryStart], ['gallery', galleryStart, galleryEnd]
   ]) {
     const sample = t => projectAt(start + (end - start) * t)[key];
     const forward = Array.from({length: 1001}, (_, i) => sample(i / 1000));
@@ -79,12 +89,47 @@ test('project controls and image loading track their respective shots', () => {
   assert.equal(projectAt(.3).loadForest, true);
   assert.equal(projectAt(.3).interactive, false);
   assert.equal(projectAt(.75).interactive, true);
-  assert.equal(projectAt(.75).inPosters, false);
+  assert.equal(projectAt(.75).inPosters, true);
+  assert.equal(projectAt(1, false, true).inPosters, false);
   assert.equal(projectAt(1.7).interactive, false);
   assert.equal(projectAt(2.2).loadGallery, true);
-  assert.equal(projectAt(2.2).inCinema, false);
-  assert.equal(projectAt(3.3).runnerActive, true);
-  assert.equal(projectAt(4.81).runnerActive, false);
-  assert.equal(projectAt(5.5).visible, false);
-  assert.equal(projectAt(7.6).leaving, true);
+  assert.equal(projectAt(2.5).inCinema, false);
+  assert.equal(projectAt(runStart).runnerActive, true);
+  assert.equal(projectAt(galleryStart + .01).runnerActive, false);
+  assert.equal(projectAt(galleryStart + .7).visible, false);
+  assert.equal(projectAt(orbitStart + .3).leaving, true);
+});
+
+test('the Cineforge zoom defers hidden paints but a fast swipe still prepares both scenes', () => {
+  const zoom = projectAt(.65, false, true);
+  assert.equal(zoom.showForest, false);
+  assert.equal(zoom.renderGallery, false);
+
+  const moving = projectAt(1);
+  assert.equal(moving.loadGallery, true);
+  assert.equal(moving.showForest, false);
+  assert.equal(moving.renderGallery, false);
+
+  const paused = projectAt(1, false, true);
+  assert.equal(paused.showForest, true);
+  assert.equal(paused.renderGallery, true);
+  assert.equal(projectAt(1.2).showForest, true);
+  assert.equal(projectAt(1.2).renderGallery, false);
+  assert.equal(projectAt(1.45).renderGallery, true);
+  assert.equal(projectAt(0, true).renderGallery, true);
+});
+
+test('warming project assets leaves the opening camera and controls unchanged', () => {
+  const cold = projectAt(-workStart);
+  const warm = projectAt(-workStart, false, false, true);
+  assert.deepEqual(warm, {
+    ...cold,
+    loadForest: true,
+    loadGallery: true,
+    renderGallery: true
+  });
+  assert.equal(warm.visible, false);
+  assert.equal(warm.interactive, false);
+  assert.equal(warm.showForest, false);
+  assert.equal(warm.runnerActive, false);
 });

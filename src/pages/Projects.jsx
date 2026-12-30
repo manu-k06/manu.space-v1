@@ -1,4 +1,4 @@
-import { prepareImages, preloadScenes } from '../core/sceneImages';
+import { prepareImages, warmProjects } from '../core/sceneImages';
 import React, { startTransition, useEffect, useRef, useState } from 'react';
 import { projects } from '../data/projectsData';
 import { createCinemaMotion } from '../components/cinemaMotion';
@@ -7,7 +7,7 @@ import { Genesis, createTransition } from '../components/Genesis';
 import { Earth } from '../components/Earth';
 import { PixelForge, createGallery } from '../components/PixelForge';
 import { onScene, wakeScenes } from '../core/scroll';
-import { projectAt, preroll, galleryFadeEnd, india } from '../core/timeline.mjs';
+import { projectAt, preroll, galleryFadeEnd } from '../core/timeline.mjs';
 
 const [cinema, runner, wallpapers] = projects;
 
@@ -22,7 +22,7 @@ export function Projects() {
 
   useEffect(() => {
     let live = true;
-    if (preloadScenes) {
+    if (warmProjects) {
       // Commit the preview under the loader while the later packs transfer.
       // Avoid mounting a full film browser during the black hole approach.
       prepareImages('cineforge').then(() => {
@@ -61,25 +61,32 @@ export function Projects() {
     const element = root.current;
     const preview = screen.current;
     const game = world.current;
-    const moveCamera = createCinemaMotion(preview, preloadScenes);
+    const moveCamera = createCinemaMotion(preview, warmProjects);
     const transition = createTransition(game, preview);
     const forge = createGallery(galleryRoot.current, game, wakeScenes);
-    let interactive, lastRegion;
+    let interactive, lastRegion, settleTimer;
+    let settled = false;
+    function settle() {
+      settled = true;
+      wakeScenes();
+    }
 
     const unsubscribe = onScene(({ flight, distance, reduced, viewport, aspect, camera }) => {
-      // Retain the frozen runner during the gallery and sunrise. Rebuilding
-      // its sprite layers during the reverse mosaic can stall a whole frame.
-      const hideRunner = !reduced && distance >= india;
-      if (game.hidden !== hideRunner) game.hidden = hideRunner;
-
       // Apply the boundary state once, including when an anchor skips the
       // entire scene. Keep resizing active while the gallery recedes.
       const region = reduced ? 0 : distance < -preroll ? -1 : camera.t >= galleryFadeEnd ? 1 : 0;
       if (region && region === lastRegion) return;
       lastRegion = region;
 
-      const stage = projectAt(distance, reduced);
-      moveCamera(flight, stage.cinema, reduced);
+      const preparing = warmProjects && region < 0;
+      const stage = projectAt(distance, reduced, settled, preparing);
+      // Prepare hidden surfaces during a pause on the app. Retain them
+      // when reversing from the forest until we leave the preview.
+      clearTimeout(settleTimer);
+      if (preparing || !stage.loadGallery) settled = false;
+      else if (stage.renderGallery) settled = true;
+      else settleTimer = setTimeout(settle, 350);
+      moveCamera(flight, stage.cinema, reduced, stage.forest);
       const inactive = !reduced && distance < -.2;
       if (element.inert !== inactive) element.inert = inactive;
       if (interactive !== stage.interactive) {
@@ -88,10 +95,10 @@ export function Projects() {
       }
       if (game.inert === stage.runnerActive) game.inert = !stage.runnerActive;
       element.classList.toggle('is-visible', stage.visible);
-      // On phones the artwork is already mounted under the loader. Let
-      // Chromium rasterize it there, before the timed descent starts.
-      const preparing = preloadScenes && region < 0;
-      element.classList.toggle('in-cinema', preparing || stage.inCinema);
+      // Keep the faded projector composited behind the forest on a
+      // warmed route. Its controls are inert once the lift starts.
+      element.classList.toggle('in-cinema', warmProjects || stage.inCinema);
+      element.classList.toggle('film-ended', !stage.inCinema && !preparing);
       element.classList.toggle('in-posters', preparing || stage.inPosters);
 
       const width = Math.round(viewport * aspect);
@@ -99,6 +106,7 @@ export function Projects() {
       forge.draw(stage, reduced, width, viewport, reduced ? 0 : camera.t);
     });
     return () => {
+      clearTimeout(settleTimer);
       unsubscribe();
       forge.dispose();
     };

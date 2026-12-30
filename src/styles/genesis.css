@@ -13,48 +13,43 @@
   --links:0;
   --title:0;
   --forest:0;
+  --haze:0;
   --size:min(27svh,42vw);
 }
 .genesis:not([inert]) a {pointer-events:auto}
-.genesis canvas,.br-forest,.br-forest::after {
+.genesis canvas,.br-haze,.br-forest,.br-forest::after {
   position:absolute;
   inset:0;
   width:100%;
   height:100%;
 }
-/* Sparks stay within the middle band of the viewport. */
-.genesis canvas {top:40%;height:50%}
+.genesis .br-dust {top:40%;height:50%}
+.genesis.loaded canvas {will-change:transform,opacity}
+.br-haze {
+  opacity:var(--haze);
+  transform:translate3d(0,calc((.5 - var(--drift)) * 115%),0);
+  background:
+    radial-gradient(ellipse 60% 28% at 30% 32%,#aa8db955,transparent),
+    radial-gradient(ellipse 63% 22% at 78% 61%,#cb999d66,transparent),
+    radial-gradient(ellipse 36% 55% at 53% 45%,#63406877,transparent);
+}
 .br-forest {
   opacity:var(--forest);
   background-position:50% 72%;
   background-size:cover;
   transform-origin:50% 75%;
-  transform:translate(calc(var(--pan) * .5 * var(--push) / .34),calc(var(--hit)*8px)) scale(calc(var(--zoom) + var(--push)));
+  transform:translate(calc(var(--pan) * .5 * var(--push) / .34),calc(var(--descent) + var(--hit)*8px)) scale(calc(var(--zoom) + var(--push)));
 }
 .br-forest::after {
   content:'';
-  background:linear-gradient(#010504d1,transparent 25%,transparent 55%,#06080842 72%,#020303f7),
+  background:linear-gradient(#000 0%,#020305df 4%,transparent 25%,transparent 55%,#06080842 72%,#020303f7),
     radial-gradient(ellipse at 50% 47%,transparent 32%,#0007 75%,#000d);
 }
-.br-slit,.br-pool,.br-ranger {
+.br-pool,.br-ranger {
   position:absolute;
   left:50%;
   top:50%;
   translate:-50% -50%;
-}
-.br-slit {
-  width:min(34%,54svh);
-  height:2px;
-  opacity:var(--light);
-  scale:var(--beam) 1;
-  background:linear-gradient(90deg,transparent,#aff78b 18%,white 50%,#aff78b 82%,transparent);
-  box-shadow:0 0 8px #cfffac,0 0 24px #96ff7270;
-}
-.br-slit::after {
-  content:'';
-  position:absolute;
-  inset:-8svh -20%;
-  background:radial-gradient(ellipse,#eefffaab, #9def6428 10%,transparent 63%);
 }
 .br-pool {
   top:75%;width:min(96%,115svh);height:16%;
@@ -72,10 +67,10 @@
   opacity:calc((1 - var(--burst))*var(--burst)*2);
 }
 .br-mist {
+  opacity:var(--forest);
   position:absolute;
   inset:37% -20% 28%;
   translate:calc((var(--drift) - 1) * 11%) calc((1 - var(--drift)) * 18%);
-  opacity:var(--forest);
   background:radial-gradient(ellipse 45% 32% at 23% 51%,#ffd7ad23,transparent),
              radial-gradient(ellipse 35% 24% at 81% 43%,#ecdcc527,transparent);
 }
@@ -95,7 +90,7 @@
   top:75%;left:50%;translate:-50% -90%;
   opacity:var(--arrival);
   transform-origin:50% 90%;
-  transform:translateX(var(--runnerX)) translateY(calc(var(--drop) - var(--jump)*var(--size)*.96)) scale(calc(1 + var(--hit)*.11),calc(1 - var(--hit)*.23));
+  transform:translateX(var(--runnerX)) translateY(calc(-1 * var(--jump)*var(--size)*.96)) scale(calc(1 + var(--hit)*.11),calc(1 - var(--hit)*.23));
   filter:drop-shadow(0 6px 4px #0007);
 }
 .br-shadow,.br-foe::before {
@@ -151,7 +146,7 @@
   .genesis {position:relative;height:100svh}
 }
 
-.genesis.loaded :is(.br-forest,.br-title,.br-ranger,.br-shadow,.br-pool,.br-slit,.br-mist) {
+.genesis.loaded :is(.br-forest,.br-title,.br-ranger,.br-shadow,.br-pool,.br-mist,.br-haze) {
   will-change:transform,opacity;
 }
 .genesis.loaded :is(.br-foe,.br-foe i,.br-ranger i) {will-change:transform}

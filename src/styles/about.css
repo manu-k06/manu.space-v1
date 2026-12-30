@@ -26,9 +26,15 @@
   left:50%;
   transform:translate3d(var(--x),var(--y),0);
 }
-.located .geo-point {display:block}
-.located::before {will-change:opacity}
-.located :is(.intro-heading,.about-story p) {will-change:opacity,transform}
+.approaching .geo-point {display:block}
+/* The line, label and caption animate independently. Compositing just
+   their parents forces the text and shadow to rasterize on every step. */
+.approaching .geo-point::before {will-change:transform}
+.approaching :is(.geo-point i,.geo-label strong) {will-change:transform,opacity}
+.approaching .geo-label::before,.approaching .geo-label span,
+.approaching .intro-heading span {will-change:opacity}
+.approaching::before {will-change:opacity}
+.approaching :is(.intro-heading,.about-story p) {will-change:opacity,transform}
 .geo-point i,.geo-point i::before,.geo-point i::after {
   position:absolute;
   content:"";
@@ -48,8 +54,9 @@
 .geo-point i::before {width:24px;height:24px;border:1px solid #deefffb8}
 .geo-point i::after {
   width:38px;height:38px;border:1px solid #c2dfff;
-  animation:locator 3.2s ease-out infinite;
+  animation:locator 3.2s ease-out infinite paused;
 }
+.located .geo-point i::after {animation-play-state:running}
 @keyframes locator {from{scale:.65;opacity:.86}to{scale:2.4;opacity:0}}
 .geo-point::before {
   content:"";

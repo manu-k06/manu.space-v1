@@ -1,6 +1,7 @@
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import { createDescent, flightEnd } from './descent.mjs';
+import { navigationDuration, navigationEase } from './navigation.mjs';
 import { frameAt, remapScroll, workStart } from './timeline.mjs';
 
 const scenes = new Set();
@@ -40,12 +41,13 @@ function observeLayout(invalidate) {
     const origin = track.getBoundingClientRect().top + y;
     const workY = work.getBoundingClientRect().top + y;
     const unit = reduced ? viewport : (workY - origin) / workStart;
+    const routeScale = Number(getComputedStyle(work).getPropertyValue('--route-scale')) || 1;
     const layout = {
       unit,
       origin, workY,
       travel: (workY - origin) / flightEnd,
       aspect: stage.clientWidth / viewport,
-      readSpace: reduced ? 0 : Math.max(0, copy.offsetHeight - unit),
+      readSpace: reduced ? 0 : Math.max(0, copy.offsetHeight - unit / routeScale),
       viewport,
       reduced
     };
@@ -66,6 +68,7 @@ export function startScrolling() {
   let coastTimer;
   let frame, lastY, lastTime;
   let clock = 0;
+  let destination = null;
 
   function schedule() {
     if (frame == null && !document.hidden) frame = requestAnimationFrame(tick);
@@ -77,6 +80,7 @@ export function startScrolling() {
   }
 
   function configure() {
+    destination = null;
     lenis?.destroy();
     advance = createDescent();
     lenis = motion.matches ? null : new Lenis({
@@ -102,14 +106,22 @@ export function startScrolling() {
     if (travel <= 0) return y;
     const position = (y - origin) / travel;
     const end = flightEnd;
-    const floor = advance(position, clock, end, touching || coasting);
+    // A link owns the whole crossing. Gravity must not race the tween
+    // or pull a reverse trip back into Work.
+    const floor = advance(position, clock, end, touching || coasting || !!destination);
     if (floor == null) return y;
     if (floor < end) schedule();
 
     // Preserve a faster wheel gesture until gravity overtakes its target.
     const next = origin + floor * travel;
     if (floor <= position || (lenis.isAnimating && lenis.targetScroll >= next)) return y;
-    if (next - y > .5 || floor === end) lenis.scrollTo(next, { immediate: true });
+    // The trajectory already supplies the easing. Let Lenis observe native
+    // positions instead of resetting its animation and firing scrollend
+    // on every frame. Only take over a wheel tween once gravity passes it.
+    if (next - y > .5 || floor === end) {
+      if (lenis.isAnimating) lenis.reset();
+      window.scrollTo({ top: next, behavior: 'instant' });
+    }
     return next;
   }
 
@@ -123,6 +135,7 @@ export function startScrolling() {
       layout = geometry.measure(motion.matches);
       if (lenis && !previous.reduced && lastY != null && previous.unit > 0 &&
           Math.abs(previous.unit - layout.unit) > .5) {
+        cancelNavigation();
         lenis.resize();
         lenis.scrollTo(remapScroll(lastY, previous, layout), { immediate: true });
       }
@@ -155,8 +168,39 @@ export function startScrolling() {
     else invalidate();
   }
 
-  function resetMomentum(event) {
-    if (event.target.closest?.('a[href^="#"],dialog')) lenis?.reset();
+  function cancelNavigation() {
+    if (!destination) return;
+    destination = null;
+    lenis?.reset();
+  }
+
+  function navigate(event) {
+    if (event.target.closest?.('dialog')) {
+      cancelNavigation();
+      lenis?.reset();
+      return;
+    }
+    const link = event.target.closest?.('a[href^="#"]');
+    if (!link || !lenis || event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.altKey || event.shiftKey ||
+        link.target || link.hasAttribute('download')) return;
+    const target = document.getElementById(link.hash.slice(1));
+    if (!target) return;
+    event.preventDefault();
+    lenis.reset();
+    destination = target;
+    const units = target.getBoundingClientRect().top / layout.unit;
+    lenis.scrollTo(target, {
+      duration: navigationDuration(units),
+      easing: navigationEase,
+      onComplete() {
+        destination = null;
+        if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+        target.setAttribute('tabindex', '-1');
+        target.focus({ preventScroll: true });
+      }
+    });
+    schedule();
   }
 
   const events = new AbortController();
@@ -184,7 +228,16 @@ export function startScrolling() {
   window.addEventListener('scroll', onScroll, { passive: true, signal });
   // ResizeObserver tracks changes to the actual stage, not browser chrome.
   document.addEventListener('visibilitychange', visibilityChanged, { signal });
-  document.addEventListener('click', resetMomentum, { signal });
+  document.addEventListener('click', navigate, { signal });
+  window.addEventListener('popstate', cancelNavigation, { signal });
+  for (const type of ['wheel', 'touchstart', 'pointerdown']) {
+    window.addEventListener(type, cancelNavigation, { passive: true, capture: true, signal });
+  }
+  document.addEventListener('keydown', event => {
+    if (['Escape','Home','End','PageDown','PageUp','ArrowDown','ArrowUp',' '].includes(event.key)) {
+      cancelNavigation();
+    }
+  }, { signal });
   motion.addEventListener('change', configure, { signal });
   configure();
   // Establish the correct anchor positions before App resolves a deep link.

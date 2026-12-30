@@ -1,4 +1,4 @@
-import { preloadScenes, warmScenes } from './core/sceneImages';
+import { preloadScenes, warmProjects, warmScenes } from './core/sceneImages';
 import { deviceQuality } from './core/quality.mjs';
 import { createReadiness } from './core/readiness.mjs';
 
@@ -104,7 +104,7 @@ function startOpening() {
     progress(percent);
     if (ready) {
       state = 'settling';
-      if (preloadScenes) prepareCinema();
+      if (warmProjects) prepareCinema();
       else frame = requestAnimationFrame(settle);
     }
   }

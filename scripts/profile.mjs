@@ -1,5 +1,5 @@
 import { build, preview } from 'vite';
-import { captureAt, flightEnd } from '../src/core/descent.mjs';
+import { captureAt, descentSeconds, flightEnd } from '../src/core/descent.mjs';
 import { workStart, forestStart, runStart, galleryStart, galleryEnd, orbitStart, india, landing } from '../src/core/timeline.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 
@@ -10,16 +10,13 @@ if (!process.argv.includes('--serve')) {
   await build({mode:'profile',build:{outDir,emptyOutDir:true}});
   const html=await readFile(outDir+'/index.html','utf8');
   const benchmark = phone
-    ? '<script type="module">if (new URLSearchParams(location.search).has("phone")) import("/profile.js?v=18")</script>'
+    ? '<script type="module">if (new URLSearchParams(location.search).has("phone")) import("/profile.js?v=20")</script>'
     : '<script type="module" src="/profile.js"></script>';
   // Start sampling before the app module executes. The regular route
   // benchmark begins later, once React has mounted the project stage.
   const sampler = phone ? `<script>
     if (new URLSearchParams(location.search).has('phone')) {
       window.openingFrames = [];
-      document.addEventListener('animationstart', event => {
-        if (event.animationName === 'orbit-turn') performance.mark('opening:orbit');
-      });
       requestAnimationFrame(function sample(time) {
         window.openingFrames.push(time);
         if (document.getElementById('opening')) requestAnimationFrame(sample);
@@ -27,7 +24,7 @@ if (!process.argv.includes('--serve')) {
     }
   </script>` : '';
   await writeFile(outDir+'/index.html', html.replace('</body>', sampler + benchmark + '</body>'));
-  const route = { workStart, captureAt, flightEnd, forestStart, runStart, galleryStart, galleryEnd, orbitStart, india, landing };
+  const route = { workStart, captureAt, descentSeconds, flightEnd, forestStart, runStart, galleryStart, galleryEnd, orbitStart, india, landing };
   const script = await readFile('scripts/profile.js', 'utf8');
   await writeFile(outDir + '/profile.js', 'const route = ' + JSON.stringify(route) + ';\n' + script);
 }
