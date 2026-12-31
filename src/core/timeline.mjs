@@ -39,6 +39,15 @@ function flightAt(position) {
   return captureAt * pace(clamp(position / captureAt), .88, .7);
 }
 
+// A direct jump between Home and orbit never exposes a project. Keep
+// the existing surfaces until the camera actually approaches the stage.
+export function projectRegion(distance, orbit, previous, reduced) {
+  if (reduced) return 'active';
+  if (distance < -preroll) return previous === 'orbit' ? 'orbit' : 'flight';
+  if (orbit >= galleryFadeEnd) return previous === 'flight' ? 'flight' : 'orbit';
+  return 'active';
+}
+
 export function projectAt(distance, reduced = false, settled = false, preparing = false) {
   const entered = distance >= -preroll;
   const cinema = reduced ? 1 : pace(progress(distance, 0, forestStart), .8, .55);

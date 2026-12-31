@@ -162,6 +162,33 @@ async function run(){
   const end = document.getElementById('contact').getBoundingClientRect().top + scrollY;
   report({screens: +(end / vh).toFixed(2), brave:await navigator.brave?.isBrave(),width:innerWidth,height:innerHeight,dpr:devicePixelRatio,vh,flight,work,visible:!document.hidden});
   routeStart = { y: work, height: unit };
+  if (new URLSearchParams(location.search).has('home')) {
+    // Exercise the direct shortcut and each project's different layer state.
+    const visits = [null, work, run, gallery];
+    for (const [index, position] of visits.entries()) {
+      const pass = index + 1;
+      if (position != null) {
+        scroll(position);
+        await phase('project ' + pass, 900);
+      }
+      scroll(end);
+      await phase('contact ' + pass, 1250);
+      document.querySelector('footer a[href="#home"]').click();
+      await phase('home ' + pass, 3000, null, null, () => !!document.querySelector('.nav-veil'));
+      await report({pass, y: scrollY, hash: location.hash, focus: document.activeElement.id});
+      await phase('rest ' + pass, 600);
+      await phase('depart ' + pass, 1000, 0, work * .36);
+    }
+    await phase('approach', 1500, work * .36, flight * (route.captureAt - .001));
+    scroll(flight * (route.captureAt + .001));
+    await phase('return to work', 1000 * route.descentSeconds + 600);
+    await report({handoffError:round(scrollY - work)});
+    scroll(gallery);
+    await phase('return to gallery', 600);
+    await report({galleryVisible: !document.querySelector('.pf').classList.contains('departed')});
+    await report({done:true});
+    return;
+  }
   if (new URLSearchParams(location.search).has('navigation')) {
     const header = document.querySelector('.scene-nav');
     for (const id of ['work', 'bone-runner', 'pixelforge', 'about', 'contact', 'home']) {

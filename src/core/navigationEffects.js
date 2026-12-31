@@ -94,7 +94,8 @@ export function coverScene(id, { cover, arrival }, onCovered, finish) {
     } else if (id === 'home') {
       play(document.querySelector('.hero .intro'), [
         { transform: 'translateY(18px) scale(.9)', opacity: 0 },
-        { transform: 'none', opacity: 1 }
+        { opacity: 1, offset: .78 },
+        { transform: 'translateY(0) scale(1)', opacity: 1 }
       ], arrival, 'cubic-bezier(.22,.6,.25,1)').onfinish = finish;
     }
   };

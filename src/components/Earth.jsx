@@ -38,6 +38,7 @@ export function Earth({gallery}){
     let worker,canvas,busy=false,started=false,active=false;
     let t=0,x=0,y=0,w,h,lastT=0,previous=-1,lastDraw=-Infinity;
     let primeSky = false;
+    let wallProgress = 0;
     let drawnWidth,drawnHeight,bufferViewport,bufferAspect,bufferDpr;
     let retryTimer, retries = 0;
     function recover() {
@@ -206,8 +207,13 @@ export function Earth({gallery}){
       if(t>=1.975 && t<=2.08) t=2;
       x=path.x;
       y=path.y;
+      // On a direct return from orbit keep the wall detached behind the
+      // flight. Reset the tiles only when the project track needs them.
+      if ((distance >= 0 || reduced) && t !== wallProgress) {
+        if (wallProgress < .4 || t < .4) withdraw(t);
+        wallProgress = t;
+      }
       if(t!==lastT){
-        if(lastT<.4 || t<.4) withdraw(t);
         root.classList.toggle('in-orbit',t>0);
         lastT=t;
       }

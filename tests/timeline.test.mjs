@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { layoutStyle, frameAt, pullbackPosition, projectAt, workStart, forestStart, runStart, galleryStart, galleryEnd, orbitStart, india, landing, exitLength } from '../src/core/timeline.mjs';
+import { layoutStyle, frameAt, pullbackPosition, projectRegion, projectAt, workStart, forestStart, runStart, galleryStart, galleryEnd, orbitStart, india, landing, exitLength } from '../src/core/timeline.mjs';
 import { captureAt, flightEnd } from '../src/core/descent.mjs';
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-10, `${a} != ${b}`);
@@ -164,4 +164,20 @@ test('pullback damping follows elapsed time and limits camera lag on a fling', (
   close(advance(start, 60), advance(advance(start, 120), 120));
   assert.ok(target - advance(target - 140, 60) < mobile.unit * .07);
   assert.equal(advance(undefined, 60), target);
+});
+
+test('Back to Top keeps hidden projects parked until the next approach', () => {
+  assert.equal(projectRegion(-workStart, 0, 'orbit', false), 'orbit');
+  assert.equal(projectRegion(-workStart, 0, 'flight', false), 'flight');
+  assert.equal(projectRegion(-workStart, 0, undefined, false), 'flight');
+  assert.equal(projectRegion(-.7, 0, 'orbit', false), 'active');
+  assert.equal(projectRegion(0, 0, 'flight', false), 'active');
+});
+
+test('jumping over projects preserves the prepared state until the gallery returns', () => {
+  assert.equal(projectRegion(landing, 2, 'flight', false), 'flight');
+  assert.equal(projectRegion(landing, 2, 'active', false), 'orbit');
+  assert.equal(projectRegion(landing, 2, undefined, false), 'orbit');
+  assert.equal(projectRegion(galleryEnd, 0, 'flight', false), 'active');
+  assert.equal(projectRegion(landing, 2, 'flight', true), 'active');
 });

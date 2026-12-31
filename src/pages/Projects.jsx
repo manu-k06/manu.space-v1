@@ -7,7 +7,7 @@ import { Genesis, createTransition } from '../components/Genesis';
 import { Earth } from '../components/Earth';
 import { PixelForge, createGallery } from '../components/PixelForge';
 import { onScene, wakeScenes } from '../core/scroll';
-import { projectAt, preroll, galleryFadeEnd } from '../core/timeline.mjs';
+import { projectAt, projectRegion, workStart } from '../core/timeline.mjs';
 
 const [cinema, runner, wallpapers] = projects;
 
@@ -64,7 +64,8 @@ export function Projects() {
     const moveCamera = createCinemaMotion(preview, warmProjects);
     const transition = createTransition(game, preview);
     const forge = createGallery(galleryRoot.current, game, wakeScenes);
-    let interactive, lastRegion, settleTimer;
+    let interactive, lastRegion, settleTimer, returnTimer;
+    let prepareReturn = false;
     let settled = false;
     function settle() {
       settled = true;
@@ -72,13 +73,32 @@ export function Projects() {
     }
 
     const unsubscribe = onScene(({ flight, distance, reduced, viewport, aspect, camera }) => {
-      // Apply the boundary state once, including when an anchor skips the
-      // entire scene. Keep resizing active while the gallery recedes.
-      const region = reduced ? 0 : distance < -preroll ? -1 : camera.t >= galleryFadeEnd ? 1 : 0;
-      if (region && region === lastRegion) return;
+      // After a full trip, restore the initial pose while Contact is
+      // stationary. Skip this entirely if a link bypassed the projects.
+      const atContact = !reduced && camera.exit >= .999;
+      if (returnTimer && !atContact) {
+        clearTimeout(returnTimer);
+        returnTimer = undefined;
+      }
+      let region = projectRegion(distance, camera.t, lastRegion, reduced);
+      if (prepareReturn && atContact) {
+        region = 'flight';
+        flight = 0;
+        distance = -workStart;
+      }
+      prepareReturn = false;
+      if (warmProjects && atContact && region === 'orbit' && !returnTimer) {
+        returnTimer = setTimeout(() => {
+          returnTimer = undefined;
+          if (document.querySelector('.nav-veil')) return;
+          prepareReturn = true;
+          wakeScenes();
+        }, 650);
+      }
+      if (region !== 'active' && region === lastRegion) return;
       lastRegion = region;
 
-      const preparing = warmProjects && region < 0;
+      const preparing = warmProjects && region === 'flight';
       const stage = projectAt(distance, reduced, settled, preparing);
       // Prepare hidden surfaces during a pause on the app. Retain them
       // when reversing from the forest until we leave the preview.
@@ -107,6 +127,7 @@ export function Projects() {
     });
     return () => {
       clearTimeout(settleTimer);
+      clearTimeout(returnTimer);
       unsubscribe();
       forge.dispose();
     };
