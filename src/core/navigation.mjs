@@ -1,7 +1,33 @@
-// Keep long journeys readable, with a steady middle and smooth braking.
-// The unit is a scene distance so phones and desktops get the same timing.
-export function navigationDuration(units) {
-  return Math.min(6.5, .85 + .95 * Math.sqrt(Math.abs(units)) + .04 * Math.abs(units));
+import { india, orbitStart, landing, exitLength, runnerStop, galleryStop, forestStart, runStart, galleryStart, galleryEnd } from './timeline.mjs';
+
+export const projectLinks = [
+  { id: 'work', title: 'Cineforge', distance: 0 },
+  { id: 'bone-runner', title: 'Bone Runner', distance: runnerStop },
+  { id: 'pixelforge', title: 'PixelForge', distance: galleryStop }
+];
+
+export function navigationScene({ reduced, flight, distance, camera }) {
+  if (reduced || flight < .045) return 'home';
+  if (distance >= -.01 && distance <= forestStart) return 'work';
+  if (distance >= runStart - .04 && distance <= galleryStart) return 'bone-runner';
+  if (distance >= galleryEnd - .08 && distance <= orbitStart + .01) return 'pixelforge';
+  if (camera.exit >= .97) return 'contact';
+  if (camera.descent >= .99 && camera.exit <= .025) return 'about';
+  return null;
+}
+
+// Each link cuts directly into a short, existing camera move. Distances
+// are measured backwards from the real anchor to preserve About's read space.
+export function navigationShot(id, { unit }) {
+  switch (id) {
+    case 'work': return { cover: 440, arrival: 1160, distance: 0 };
+    case 'bone-runner': return { cover: 330, arrival: 960, distance: .48 * unit };
+    case 'pixelforge': return { cover: 330, arrival: 1100, distance: .83 * unit };
+    case 'about': return { cover: 420, arrival: 1680,
+      distance: (landing - india + .22 * (india - orbitStart)) * unit };
+    case 'contact': return { cover: 390, arrival: 850, distance: .4 * exitLength * unit };
+    case 'home': return { cover: 430, arrival: 970, distance: 0 };
+  }
 }
 
 export function navigationEase(t) {

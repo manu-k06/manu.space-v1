@@ -53,7 +53,7 @@
 }
 .sky-preview.ready {visibility:visible;opacity:var(--sky,1)}
 .hero .intro {text-shadow:0 2px 30px #020309,0 1px 6px #000}
-.hero header,.hero .clock {text-shadow:0 1px 5px #000}
+.hero .clock {text-shadow:0 1px 5px #000}
 @media(prefers-reduced-motion:no-preference) {
   .sky-preview {animation:sky-drift 65s ease-in-out infinite alternate}
 }
@@ -66,11 +66,11 @@
 }
 .hero h1 {perspective:900px}
 .hero h1 span {display:inline-block}
-.hero :is(header,.clock,.role,p) {
+.hero :is(.clock,.role,p) {
   opacity:calc(1 - var(--depart,0) * 2);
   translate:0 calc(var(--depart,0) * 60px);
 }
-.hero :is(header,.role) {translate:0 calc(var(--depart,0) * -60px)}
+.hero .role {translate:0 calc(var(--depart,0) * -60px)}
 
 @media(prefers-reduced-motion:no-preference){
   /* The flight is opaque through blackout. Let the compositor occlude
@@ -81,7 +81,7 @@
   /* Prepare the text shadows before the first swipe and release them
      once the hero leaves the frame. */
   .hero.in-view h1 span {will-change:transform,opacity}
-  .hero.in-view :is(header,.clock,.role,p) {will-change:translate,opacity}
+  .hero.in-view :is(.clock,.role,p) {will-change:translate,opacity}
   .stage .hero {min-height:0;height:100%}
 }
 

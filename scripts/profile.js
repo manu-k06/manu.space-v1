@@ -71,7 +71,7 @@ async function run(){
     let last=startMs,elapsed=0;
     interrupted=false;
     while(elapsed<duration){
-      onFrame?.(elapsed);
+      if (onFrame?.(elapsed) === false) break;
       if(from!=null) scroll(from+(to-from)*elapsed/duration);
       const now=await frame();
       const dt=now-last;
@@ -163,23 +163,29 @@ async function run(){
   report({screens: +(end / vh).toFixed(2), brave:await navigator.brave?.isBrave(),width:innerWidth,height:innerHeight,dpr:devicePixelRatio,vh,flight,work,visible:!document.hidden});
   routeStart = { y: work, height: unit };
   if (new URLSearchParams(location.search).has('navigation')) {
-    for (const id of ['work', 'about', 'contact', 'home']) {
-      if (id !== 'home') {
-        scroll(0);
-        await frame();
+    const header = document.querySelector('.scene-nav');
+    for (const id of ['work', 'bone-runner', 'pixelforge', 'about', 'contact', 'home']) {
+      const target = document.getElementById(id);
+      if (id === 'bone-runner' || id === 'pixelforge') {
+        header.querySelector('.project-select button')?.click();
         await frame();
       }
-      const target = document.getElementById(id);
-      const link = document.querySelector(`${id === 'home' ? 'footer' : 'nav'} a[href="#${id}"]`);
+      const link = header.querySelector(`a[href="#${id}"]`);
+      if (!link || !link.getClientRects().length) {
+        await report({shot:id, missing:true, done:true});
+        return;
+      }
       let previous = scrollY, reversals = 0, steps = 0;
       link.click();
-      await phase(id, id === 'work' ? 4500 : 7200, null, null, () => {
+      await phase(id, 4000, null, null, () => {
         const delta = scrollY - previous;
         if (delta) steps++;
         if (id === 'home' ? delta > 1 : delta < -1) reversals++;
         previous = scrollY;
+        return location.hash !== '#' + id;
       });
-      await report({shot:id, steps, reversals, hash:location.hash, error:round(target.getBoundingClientRect().top)});
+      await new Promise(resolve => setTimeout(resolve, 450));
+      await report({shot:id, header:header.dataset.scene, steps, reversals, hash:location.hash, error:round(target.getBoundingClientRect().top)});
     }
     await report({done:true});
     return;
@@ -390,7 +396,7 @@ async function measureOpening() {
     loading: stats(0, start), reveal: stats(start, end), after: stats(end, now),
     live: !!document.querySelector('.stage.live-sky'),
     font: document.fonts.check('500 32px Inter'),
-    brand: hero.querySelector('.brand').textContent,
+    brand: document.querySelector('.scene-nav .brand').textContent,
     overflow: hero.scrollWidth > hero.clientWidth, done: true
   });
 }

@@ -15,6 +15,8 @@ export const orbitStart = galleryEnd + .25;
 export const india = orbitStart + 3.1;
 export const landing = india + 3.4;
 export const exitLength = 3;
+export const runnerStop = runStart + .1;
+export const galleryStop = (galleryEnd + orbitStart) / 2;
 export const galleryFadeEnd = .32;
 export const earthPreload = runStart + .35;
 

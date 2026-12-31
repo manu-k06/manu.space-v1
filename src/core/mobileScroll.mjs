@@ -1,12 +1,12 @@
-import { forestStart, runStart, galleryEnd, orbitStart, india, landing, exitLength } from './timeline.mjs';
+import { forestStart, runnerStop, galleryStop, orbitStart, india, landing, exitLength } from './timeline.mjs';
 
 // Positions relative to Work. Aim for a fully revealed project, not the
 // transition that starts its section. Keep the timed descent uninterrupted.
 const shots = [
   0,
   forestStart * .8,
-  runStart + .1,
-  (galleryEnd + orbitStart) / 2,
+  runnerStop,
+  galleryStop,
   orbitStart + (india - orbitStart) * .75,
   landing
 ];

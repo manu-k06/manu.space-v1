@@ -13,11 +13,6 @@ export function Home() {
   }, []);
   return <section className="hero">
 
-    <header>
-      <a href="#home" className="brand">manudev.space</a>
-      <nav>{['Work','About','Contact'].map(label =>
-        <a key={label} href={'#'+label.toLowerCase()}>{label}</a>)}</nav>
-    </header>
     <div className="intro">
       <div className="mono role">Developer & space enthusiast</div>
       <h1 aria-label="Manu">

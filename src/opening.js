@@ -59,7 +59,7 @@ function startOpening() {
     if (state === 'revealing' || state === 'done') return;
     clearTimeout(deadline);
     cancelAnimationFrame(frame);
-    const brand = document.querySelector('.hero .brand');
+    const brand = document.querySelector('.scene-nav .brand');
     if (!brand || scrollY > 0 || document.hidden || motion.matches || !mark.animate) return dispose();
 
     state = 'revealing';

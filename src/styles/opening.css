@@ -125,10 +125,10 @@ html.opening-active {
   .revealing .opening-meter {
     animation: uncover 270ms 140ms ease-in both;
   }
-  #opening.revealing ~ #root .hero .brand {
+  #opening.revealing ~ #root .scene-nav .brand {
     opacity: 0;
   }
-  #opening.revealing ~ #root .hero :where(nav,.clock,.intro > *) {
+  #opening.revealing ~ #root :where(.scene-nav nav,.hero .clock,.hero .intro > *) {
     animation: arrive 680ms cubic-bezier(.2,.7,.18,1) both;
     animation-delay: 820ms;
   }

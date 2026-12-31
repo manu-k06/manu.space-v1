@@ -2,7 +2,8 @@ import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import { mobileStop } from './mobileScroll.mjs';
 import { createDescent, flightEnd } from './descent.mjs';
-import { navigationDuration, navigationEase } from './navigation.mjs';
+import { coverScene } from './navigationEffects';
+import { navigationShot, navigationEase } from './navigation.mjs';
 import { frameAt, pullbackPosition, remapScroll, workStart } from './timeline.mjs';
 
 const scenes = new Set();
@@ -71,7 +72,8 @@ export function startScrolling() {
   let swipeStart, releasedFrom;
   let frame, lastY, lastTime;
   let clock = 0;
-  let destination = null;
+  let clearTransition = null;
+  let departing = false;
 
   function schedule() {
     if (frame == null && !document.hidden) frame = requestAnimationFrame(tick);
@@ -83,7 +85,7 @@ export function startScrolling() {
   }
 
   function configure() {
-    destination = null;
+    cancelNavigation();
     swipeStart = releasedFrom = undefined;
     lenis?.destroy();
     advance = createDescent();
@@ -109,7 +111,7 @@ export function startScrolling() {
     if (releasedFrom != null) {
       const stop = mobileStop(releasedFrom, lenis.targetScroll, layout);
       releasedFrom = undefined;
-      if (stop != null && !destination && !document.querySelector('dialog[open]')) {
+      if (stop != null && !clearTransition && !document.querySelector('dialog[open]')) {
         lenis.scrollTo(stop, { lerp: .18, programmatic: false });
       }
     }
@@ -123,7 +125,7 @@ export function startScrolling() {
     const end = flightEnd;
     // A link owns the whole crossing. Gravity must not race the tween
     // or pull a reverse trip back into Work.
-    const floor = advance(position, clock, end, touching || coasting || !!destination);
+    const floor = advance(position, clock, end, touching || coasting || !!clearTransition);
     if (floor == null) return y;
     if (floor < end) schedule();
 
@@ -162,7 +164,7 @@ export function startScrolling() {
     const elapsed = lastTime == null ? 1000 / 60 : Math.min(100, now - lastTime);
     clock += elapsed;
     const target = readScroll();
-    const y = (touching || coasting) && !destination
+    const y = (touching || coasting) && !clearTransition
       ? pullbackPosition(target, lastY, layout, elapsed)
       : target;
     if (y !== target) schedule();
@@ -173,7 +175,7 @@ export function startScrolling() {
       for (const update of scenes) update(state);
     }
     // All DOM updates finish before any renderer receives this camera.
-    for (const paint of painters) if (paint(now)) schedule();
+    for (const paint of painters) if (paint(now, departing)) schedule();
     lastTime = frame == null ? undefined : now;
     if (import.meta.env.MODE === 'profile') window.profileFrame?.(performance.now() - begin);
   }
@@ -189,8 +191,11 @@ export function startScrolling() {
   }
 
   function cancelNavigation() {
-    if (!destination) return;
-    destination = null;
+    if (!clearTransition) return;
+    departing = false;
+    clearTransition();
+    clearTransition = null;
+    schedule();
     lenis?.reset();
   }
 
@@ -206,21 +211,38 @@ export function startScrolling() {
         link.target || link.hasAttribute('download')) return;
     const target = document.getElementById(link.hash.slice(1));
     if (!target) return;
+    const shot = navigationShot(target.id, layout);
+    if (!shot) return;
     event.preventDefault();
+    cancelNavigation();
+    releasedFrom = undefined;
     lenis.reset();
-    destination = target;
-    const units = target.getBoundingClientRect().top / layout.unit;
-    lenis.scrollTo(target, {
-      duration: navigationDuration(units),
-      easing: navigationEase,
-      onComplete() {
-        destination = null;
-        if (location.hash !== link.hash) history.pushState(null, '', link.hash);
-        target.setAttribute('tabindex', '-1');
-        target.focus({ preventScroll: true });
+
+    function finish() {
+      clearTransition?.();
+      clearTransition = null;
+      if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+      target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
+
+    if (Math.abs(target.getBoundingClientRect().top) < 1) return finish();
+    departing = true;
+    clearTransition = coverScene(target.id, shot, () => {
+      departing = false;
+      // Jump only under full cover. From here, the real scene position
+      // tracks the entrance, so a gesture can take over at any frame.
+      const end = target.getBoundingClientRect().top + window.scrollY;
+      lenis.scrollTo(end - shot.distance, { immediate: true });
+      if (shot.distance) {
+        lenis.scrollTo(end, {
+          duration: shot.arrival / 1000,
+          easing: navigationEase,
+          onComplete: finish
+        });
       }
-    });
-    schedule();
+      schedule();
+    }, finish);
   }
 
   const events = new AbortController();
@@ -275,6 +297,7 @@ export function startScrolling() {
   dirty = true;
 
   return () => {
+    cancelNavigation();
     requestFrame = undefined;
     events.abort();
     clearTimeout(coastTimer);

@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
 import { startScrolling } from './core/scroll';
-import { layoutStyle } from './core/timeline.mjs';
+import { SceneNavigation } from './components/SceneNavigation';
+import { projectLinks } from './core/navigation.mjs';
+import { layoutStyle, landing } from './core/timeline.mjs';
 import { Flight } from './components/Flight';
 import { Projects } from './pages/Projects';
 import { About } from './pages/About';
@@ -24,8 +26,14 @@ export function App() {
 
   return (
     <main style={layoutStyle}>
+      <SceneNavigation/>
       <Flight/>
-      <div id="work"><Projects/></div>
+      <div id="work">
+        {projectLinks.slice(1).map(({ id, title, distance }) =>
+          <div className="project-anchor" key={id} id={id} aria-label={title} role="region"
+            style={{ top: (distance / landing * 100) + '%' }}/>)}
+        <Projects/>
+      </div>
       <About/>
       <Contact/>
     </main>

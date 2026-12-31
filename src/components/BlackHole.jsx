@@ -154,8 +154,8 @@ export function BlackHole({ camera, onSoftware }) {
         local();
       }
     }
-    function animate(now) {
-      if (motion.matches || !camera.current.visible) {
+    function animate(now, departing) {
+      if (departing || motion.matches || !camera.current.visible) {
         pointer.inside=false;
         lastTick=0;
         waitingSince=undefined;
