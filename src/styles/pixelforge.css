@@ -56,6 +56,12 @@
     perspective(95vw) rotateY(var(--angle)) scale(calc(1 + var(--depth)*.02));
 }
 .pf-row.primed img,.pf.pulling .pf-crop,.pf-crop.zooming {will-change:transform,opacity}
+/* Establish the orbit transform stack before the first pullback frame. */
+.pf.pulling :is(.pf-gallery img,.pf-crop) {
+  translate:0 0;
+  rotate:0deg;
+  scale:1;
+}
 .pf-crop {position:absolute;inset:0;overflow:hidden;opacity:var(--castle,0)}
 /* The image counter-scales inside the moving crop. Keep its pixels cached
    independently so the browser can composite both transforms without repainting. */
@@ -99,7 +105,8 @@
   .pf {position:relative;height:100svh}
 }
 
-.pf.pulling :is(.pf-row,.pf-heading) {will-change:transform,opacity}
+/* Release the row layers once the individual tiles take over. */
+.pf.pulling :is(.pf-row.moving,.pf-heading) {will-change:transform,opacity}
 
 .pf.pulling :is(.pf-backdrop,.pf-shade,.cf-meta,.cf-foot) {will-change:opacity}
 @media (max-aspect-ratio:4/5) {

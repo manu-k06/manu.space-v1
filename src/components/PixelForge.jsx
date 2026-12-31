@@ -187,8 +187,9 @@ export function createGallery(root,world,wake) {
       const {opacity, scale, offset, roll} = rowFrame(t, row);
       const prime = !reduced && prepareRow(t, row);
       band.classList.toggle('primed', prime);
+      band.classList.toggle('moving', scale !== 1);
       band.style.opacity = primedOpacity(opacity, prime);
-      band.style.transform = `translateY(${offset}%) rotate(${roll}deg) scale(${scale})`;
+      band.style.transform = scale === 1 ? '' : `translateY(${offset}%) rotate(${roll}deg) scale(${scale})`;
     });
     heading.style.transform = `translateY(-50%) scale(${.88 + .12 * (orbit > 0 ? 1 : shot.heading)})`;
   }

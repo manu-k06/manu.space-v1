@@ -57,3 +57,8 @@ main {
   }
   main :is(a, button):active {color: var(--accent)}
 }
+
+/* The camera owns vertical drag. Leave zoom and horizontal gestures native. */
+@media (pointer:coarse) and (prefers-reduced-motion:no-preference) {
+  html.lenis main {touch-action:pan-x pinch-zoom}
+}

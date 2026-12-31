@@ -1,8 +1,9 @@
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
+import { mobileStop } from './mobileScroll.mjs';
 import { createDescent, flightEnd } from './descent.mjs';
 import { navigationDuration, navigationEase } from './navigation.mjs';
-import { frameAt, remapScroll, workStart } from './timeline.mjs';
+import { frameAt, pullbackPosition, remapScroll, workStart } from './timeline.mjs';
 
 const scenes = new Set();
 const painters = new Set();
@@ -60,12 +61,14 @@ function observeLayout(invalidate) {
 
 export function startScrolling() {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const mobile = matchMedia('(pointer: coarse) and (max-width: 1024px)');
   const geometry = observeLayout(invalidate);
   let layout, lenis, advance;
   let measureAgain = false;
   let touching = false;
   let coasting = false;
   let coastTimer;
+  let swipeStart, releasedFrom;
   let frame, lastY, lastTime;
   let clock = 0;
   let destination = null;
@@ -81,14 +84,18 @@ export function startScrolling() {
 
   function configure() {
     destination = null;
+    swipeStart = releasedFrom = undefined;
     lenis?.destroy();
     advance = createDescent();
     lenis = motion.matches ? null : new Lenis({
       autoRaf: false,
       lerp: .135,
-      syncTouch: false,
-      // Do not queue wheel momentum behind the opening overlay.
-      virtualScroll: () => !document.documentElement.classList.contains('opening-active'),
+      // Let Lenis handle vertical swipes before Chrome resizes the viewport.
+      syncTouch: matchMedia('(pointer: coarse)').matches,
+      touchMultiplier: mobile.matches ? 1.484 : 1,
+      // Don't turn pinch gestures or input behind the loader into momentum.
+      virtualScroll: ({ event }) => !(event.touches?.length > 1) &&
+        !document.documentElement.classList.contains('opening-active'),
       prevent: node => node.tagName === 'DIALOG'
     });
     lenis?.on('virtual-scroll', schedule);
@@ -98,6 +105,14 @@ export function startScrolling() {
   function readScroll() {
     if (!lenis) return window.scrollY;
     if (lenis.isAnimating && document.querySelector('dialog[open]')) lenis.reset();
+    // Lenis has now included release momentum in the projected endpoint.
+    if (releasedFrom != null) {
+      const stop = mobileStop(releasedFrom, lenis.targetScroll, layout);
+      releasedFrom = undefined;
+      if (stop != null && !destination && !document.querySelector('dialog[open]')) {
+        lenis.scrollTo(stop, { lerp: .18, programmatic: false });
+      }
+    }
     lenis.raf(clock);
     if (lenis.isAnimating) schedule();
 
@@ -144,8 +159,13 @@ export function startScrolling() {
 
     // Use the display cadence. Never replay time spent asleep or jump to
     // the end of a gesture when the browser misses a long frame.
-    clock += lastTime == null ? 1000 / 60 : Math.min(100, now - lastTime);
-    const y = readScroll();
+    const elapsed = lastTime == null ? 1000 / 60 : Math.min(100, now - lastTime);
+    clock += elapsed;
+    const target = readScroll();
+    const y = (touching || coasting) && !destination
+      ? pullbackPosition(target, lastY, layout, elapsed)
+      : target;
+    if (y !== target) schedule();
     if (dirty || y !== lastY) {
       dirty = false;
       lastY = y;
@@ -206,7 +226,7 @@ export function startScrolling() {
   const events = new AbortController();
   const { signal } = events;
   requestFrame = schedule;
-  // Let native momentum finish before the automatic descent takes over.
+  // Let swipe momentum finish before the automatic descent takes over.
   function onScroll() {
     schedule();
     if (!coasting) return;
@@ -218,6 +238,14 @@ export function startScrolling() {
   }
   function onTouch(event) {
     touching = event.touches.length > 0;
+    releasedFrom = undefined;
+    if (event.type === 'touchstart') {
+      swipeStart = event.touches.length === 1 && lenis && mobile.matches &&
+        !event.target.closest?.('dialog') ? window.scrollY : undefined;
+    } else {
+      if (event.type === 'touchend' && !touching) releasedFrom = swipeStart;
+      swipeStart = undefined;
+    }
     coasting = !touching;
     clearTimeout(coastTimer);
     onScroll();
@@ -239,6 +267,7 @@ export function startScrolling() {
     }
   }, { signal });
   motion.addEventListener('change', configure, { signal });
+  mobile.addEventListener('change', configure, { signal });
   configure();
   // Establish the correct anchor positions before App resolves a deep link.
   layout = geometry.measure(motion.matches);

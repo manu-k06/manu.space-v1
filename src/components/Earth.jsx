@@ -171,8 +171,6 @@ export function Earth({gallery}){
     function withdraw(progress) {
       const pull = ease(progress / galleryFadeEnd);
       wall.classList.toggle('departed', progress >= galleryFadeEnd);
-      // Prepare sparks under the opaque gallery before the sky starts moving.
-      root.classList.toggle('glints', progress > 0 && progress < .4);
       if (progress >= .4) return;
 
       for (const point of points) {
@@ -217,6 +215,8 @@ export function Earth({gallery}){
       // canvas and warm its final textures here, then detach at the same
       // boundary on reverse scroll before the rows begin to move.
       const ready = !reduced && distance >= galleryEnd;
+      // Allocate the glint layers during the still shot, before any tile moves.
+      root.classList.toggle('glints', ready && t < .4);
       if (ready !== root.classList.contains('orbit-ready')) {
         root.classList.toggle('orbit-ready', ready);
         primeSky = ready && t === 0;

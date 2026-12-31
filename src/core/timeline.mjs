@@ -69,9 +69,27 @@ export function projectAt(distance, reduced = false, settled = false, preparing 
   };
 }
 
+// Native touch can deliver several scroll steps in one frame. Smooth only
+// the rendered camera, tapering to native positions outside the pullback.
+// Keep lag bounded during flings and bypass jumps to unrelated sections.
+export function pullbackPosition(target, previous, layout, elapsed) {
+  const { workY, unit, reduced } = layout;
+  if (previous == null || reduced || unit <= 0) return target;
+  const distance = (target - workY) / unit;
+  if (distance <= galleryEnd || distance >= india) return target;
+  const delta = target - previous;
+  if (Math.abs(delta) > unit * .3) return target;
+  const weight = ease(distance, galleryEnd, orbitStart) *
+    (1 - ease(distance, orbitStart + (india - orbitStart) * .45, india));
+  const decay = Math.exp(-Math.min(elapsed, 1000 / 60) / 22);
+  const lag = Math.min(Math.abs(delta) * decay, unit * .065) * weight;
+  return lag < .25 ? target : target - Math.sign(delta) * lag;
+}
+
 export function returnPath(distance, portrait) {
-  // Move through open space, then slow down for the locator and biography.
-  const orbit = pace(progress(distance, orbitStart, india), .8, 1.05);
+  // Portrait swipes cover more of the route per pixel. Ease out of the
+  // gallery more slowly, then meet the same India anchor at the same speed.
+  const orbit = pace(progress(distance, orbitStart, india), portrait ? .65 : .8, 1.05);
   const descent = pace(progress(distance, india, landing), 1.15, .58);
   const pan = ease(descent, .755, .975);
   return {

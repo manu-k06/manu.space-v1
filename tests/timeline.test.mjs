@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { layoutStyle, frameAt, projectAt, workStart, forestStart, runStart, galleryStart, galleryEnd, orbitStart, india, landing, exitLength } from '../src/core/timeline.mjs';
+import { layoutStyle, frameAt, pullbackPosition, projectAt, workStart, forestStart, runStart, galleryStart, galleryEnd, orbitStart, india, landing, exitLength } from '../src/core/timeline.mjs';
 import { captureAt, flightEnd } from '../src/core/descent.mjs';
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-10, `${a} != ${b}`);
@@ -132,4 +132,36 @@ test('warming project assets leaves the opening camera and controls unchanged', 
   assert.equal(warm.interactive, false);
   assert.equal(warm.showForest, false);
   assert.equal(warm.runnerActive, false);
+});
+
+test('touch pullback softens missed steps and settles exactly in either direction', () => {
+  const mobile = { ...layout, unit: 640 };
+  const start = mobile.workY + (orbitStart + .5) * mobile.unit;
+  for (const direction of [-1, 1]) {
+    const target = start + direction * 30;
+    let y = pullbackPosition(target, start, mobile, 50);
+    assert.ok(Math.abs(y - start) < 18 && Math.abs(y - start) > 0);
+    for (let i = 0; i < 8; i++) {
+      const next = pullbackPosition(target, y, mobile, 1000 / 60);
+      assert.ok((next - y) * direction >= 0 && (target - next) * direction >= 0);
+      y = next;
+    }
+    assert.equal(y, target);
+  }
+  assert.equal(pullbackPosition(start, start - 400, mobile, 16), start);
+  assert.equal(pullbackPosition(start, start - 20, { ...mobile, reduced:true }, 16), start);
+  for (const d of [galleryEnd, india, landing]) {
+    const y = mobile.workY + d * mobile.unit;
+    assert.equal(pullbackPosition(y, y + 20, mobile, 16), y);
+  }
+});
+
+test('pullback damping follows elapsed time and limits camera lag on a fling', () => {
+  const mobile = { ...layout, unit: 640 };
+  const target = mobile.workY + (orbitStart + .6) * mobile.unit;
+  const advance = (from, hz) => pullbackPosition(target, from, mobile, 1000 / hz);
+  const start = target - 25;
+  close(advance(start, 60), advance(advance(start, 120), 120));
+  assert.ok(target - advance(target - 140, 60) < mobile.unit * .07);
+  assert.equal(advance(undefined, 60), target);
 });

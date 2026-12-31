@@ -48,3 +48,14 @@ test('the gallery holds still while Earth prepares its first frame', () => {
     assert.equal(returnPath(distance, true).t, 0);
   }
 });
+
+test('portrait pullback starts gently and reaches India without extra scrolling', () => {
+  const orbit = (t, portrait) => returnPath(orbitStart + (india - orbitStart) * t, portrait).t;
+  assert.ok(orbit(.12, true) < orbit(.12, false));
+  assert.equal(orbit(1, true), 1);
+  assert.ok(Math.abs(orbit(.999, true) - orbit(.999, false)) < 1e-6);
+  for (let i = 1; i <= 500; i++) {
+    const delta = orbit(i / 500, true) - orbit((i - 1) / 500, true);
+    assert.ok(delta > 0 && delta < .0023);
+  }
+});

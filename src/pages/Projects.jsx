@@ -95,9 +95,9 @@ export function Projects() {
       }
       if (game.inert === stage.runnerActive) game.inert = !stage.runnerActive;
       element.classList.toggle('is-visible', stage.visible);
-      // Keep the faded projector composited behind the forest on a
-      // warmed route. Its controls are inert once the lift starts.
-      element.classList.toggle('in-cinema', warmProjects || stage.inCinema);
+      // Once the runner fills the viewport, stop compositing the hidden
+      // projector. Rebuild it during the run on the way back.
+      element.classList.toggle('in-cinema', stage.inCinema || (warmProjects && stage.run < .75));
       element.classList.toggle('film-ended', !stage.inCinema && !preparing);
       element.classList.toggle('in-posters', preparing || stage.inPosters);
 
