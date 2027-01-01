@@ -20,35 +20,45 @@ function createPlayer(url) {
   audio.loop = true;
   audio.src = url;
   const context = new AudioContext();
-  const gain = context.createGain();
-  gain.gain.value = 0;
-  context.createMediaElementSource(audio).connect(gain).connect(context.destination);
+  // Scrolling changes the mix independently of the unmute envelope.
+  const mix = context.createGain();
+  const envelope = context.createGain();
+  mix.gain.value = baseLevel;
+  envelope.gain.value = 0;
+  context.createMediaElementSource(audio).connect(mix).connect(envelope).connect(context.destination);
   let timer;
-  let active = false;
+  let generation = 0;
   let level = baseLevel;
-  function fade(value, seconds) {
-    gain.gain.setTargetAtTime(value, context.currentTime, seconds);
+
+  function ramp(target, seconds) {
+    const now = context.currentTime;
+    const gain = envelope.gain;
+    const current = gain.value;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(current, now);
+    gain.linearRampToValueAtTime(target, now + seconds);
   }
+
   return {
     update(scene) {
       const next = sceneLevel(scene);
       if (next === level) return;
       level = next;
-      if (active) fade(level, .055);
+      mix.gain.setTargetAtTime(level, context.currentTime, .055);
     },
-    play() {
+    async play() {
       clearTimeout(timer);
-      active = true;
-      fade(level, .32);
-      return Promise.all([context.resume(), audio.play()]);
+      const id = ++generation;
+      await Promise.all([context.resume(), audio.play()]);
+      if (id === generation) ramp(1, 1.5);
     },
     mute() {
-      active = false;
-      fade(0, .035);
-      clearTimeout(timer);
-      timer = setTimeout(() => audio.pause(), 200);
+      generation++;
+      ramp(0, .14);
+      timer = setTimeout(() => audio.pause(), 160);
     },
     dispose() {
+      generation++;
       clearTimeout(timer);
       audio.pause();
       context.close();
