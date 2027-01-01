@@ -202,9 +202,9 @@
     linear-gradient(#050609a6,transparent 32%,#05060936 56%,#07080c);
 }
 .cf-bar,.cf-rail,.cf-heading,.cf-actions {display:flex;align-items:center}
-.cf-bar {padding:1.25cqw 3.5cqw;gap:2.4cqw;font-size:max(11px,1.55cqw)}
+.cf-bar {padding:1.25cqw 3.5cqw;gap:2.4cqw;font-size:max(11px,1.35cqw)}
 .cf-bar img {width:max(20px,3cqw);height:auto;margin-right:-1.7cqw}
-.cf-bar strong {font-weight:900;font-size:max(14px,2.2cqw);letter-spacing:-.05em;margin-right:1.2cqw}
+.cf-bar strong {font-weight:900;font-size:max(14px,2cqw);letter-spacing:-.05em;margin-right:1.2cqw}
 .cf-window button {font:inherit}
 .cf-bar span {padding:.8cqw 0}
 .cf-home {border-bottom:2px solid #cb3045}
@@ -213,12 +213,12 @@
 .cf-bar .cf-user {gap:6px;border-radius:30px;padding-right:1cqw;margin-left:-1.4cqw}
 .cf-user b {display:grid;place-items:center;background:#a21d35;border-radius:50%;width:1.6em;height:1.6em}
 .cf-copy {position:absolute;bottom:2.9cqw;left:3.5cqw;width:80%}
-.cf-copy strong,.cf-body strong {font-size:max(9px,1.25cqw);text-transform:uppercase;letter-spacing:.14em;color:#f44255}
-.cf-copy h3,.cf-banner h3 {font-size:5cqw;letter-spacing:-.045em;font-weight:950;text-transform:uppercase;margin:1cqw 0}
-.cf-info {margin:1cqw 0;font-size:max(10px,1.37cqw);color:#ececf2}
+.cf-copy strong,.cf-body strong {font-size:max(9px,1.1cqw);text-transform:uppercase;letter-spacing:.14em;color:#f44255}
+.cf-copy h3,.cf-banner h3 {font-size:4.45cqw;letter-spacing:-.045em;font-weight:950;text-transform:uppercase;margin:1cqw 0}
+.cf-info {margin:1cqw 0;font-size:max(10px,1.2cqw);color:#ececf2}
 .cf-info b,.cf-rail b {color:#ffdf75}
-.cf-copy p {font-size:max(11px,1.49cqw);line-height:1.4;margin:1.1cqw 0 1.5cqw;max-width:56ch;text-shadow:0 1px 5px black}
-.cf-actions {gap:clamp(8px,1.3cqw,14px);font-size:clamp(12px,1.65cqw,16px);font-weight:650}
+.cf-copy p {font-size:max(11px,1.29cqw);line-height:1.4;margin:1.1cqw 0 1.5cqw;max-width:56ch;text-shadow:0 1px 5px black}
+.cf-actions {gap:clamp(8px,1.3cqw,14px);font-size:clamp(12px,1.43cqw,15px);font-weight:650}
 .cf-actions button,.cf-body a {
   display:inline-flex;
   align-items:center;
@@ -242,13 +242,13 @@
   .cf-actions button,.cf-body a {transition:background .18s,transform .18s}
   .cf-actions button:active,.cf-body a:active {transform:scale(.97)}
 }
-.cf-heading {justify-content:space-between;font-size:max(13px,2cqw);padding:1cqw 3.5cqw 0}
+.cf-heading {justify-content:space-between;font-size:max(13px,1.75cqw);padding:1cqw 3.5cqw 0}
 .cf-heading strong {border-left:3px solid #bf2037;padding-left:1cqw}
-.cf-heading span {font-size:max(11px,1.35cqw);color:#d5d5de;padding:4px}
+.cf-heading span {font-size:max(11px,1.2cqw);color:#d5d5de;padding:4px}
 .cf-rail {gap:1.5cqw;padding:1.4cqw 3.5cqw 2cqw}
 .cf-rail button {position:relative;flex:1;min-width:0;border-radius:6px;overflow:hidden;transition:transform .25s}
 .cf-rail img {display:block;width:100%;aspect-ratio:1/1.38;object-fit:cover}
-.cf-rail span {position:absolute;inset:auto 0 0;white-space:normal;overflow:hidden;line-height:1.15;text-align:left;background:linear-gradient(transparent,#030306ef 60%);padding:5cqw .85cqw .9cqw;font-weight:600;font-size:max(10px,1.25cqw)}
+.cf-rail span {position:absolute;inset:auto 0 0;white-space:normal;overflow:hidden;line-height:1.15;text-align:left;background:linear-gradient(transparent,#030306ef 60%);padding:5cqw .85cqw .9cqw;font-weight:600;font-size:max(10px,1.1cqw)}
 .cf-rail small {display:block;font-size:85%;margin-top:.32em;color:#ccc}
 .cf-rail button:hover {transform:translateY(-4%);color:white}
 .cf-rail button[aria-pressed=true] {outline:1px solid #ffffff99;outline-offset:2px}
@@ -271,7 +271,7 @@ body:has(.cf-modal[open]) {overflow:hidden}
 @container (max-width:620px) {
   .cf-feature {height:max(272px,55cqw)}
   .cf-copy {bottom:18px;width:92%}
-  .cf-copy h3 {font-size:6cqw}
+  .cf-copy h3 {font-size:5.5cqw}
   .cf-copy p {max-width:94%;margin:10px 0}
   .cf-rail {overflow-x:auto;scrollbar-width:none;padding:10px 3.5cqw 12px;gap:9px}
   .cf-rail button {flex:none;width:22%}
@@ -355,7 +355,7 @@ body:has(.cf-modal[open]) {overflow:hidden}
     background:linear-gradient(90deg,#07080c80,transparent 90%),
       linear-gradient(#07080c9c,transparent 28%,#07080cb3 69%,#07080c);
   }
-  .cf-copy p {font-size:clamp(12px,3.35cqw,15px)}
+  .cf-copy p {font-size:clamp(12px,3cqw,14px)}
   .cf-actions button {min-height:42px}
   .cf-rail button {width:25%}
 }

@@ -1,3 +1,9 @@
+@font-face {
+  font-family:Oxanium;
+  src:url('/fonts/Oxanium.woff2') format('woff2');
+  font-weight:500;
+  font-display:swap;
+}
 .hero {
   position:relative;
   isolation:isolate;
@@ -16,8 +22,8 @@
 .role {display:flex;align-items:center;justify-content:center;gap:14px}
 .role:before,.role:after {content:'';width:34px;height:1px;background:currentColor}
 .hero h1 {
-  font:500 min(21vw,30vh)/.9 Inter,Arial,sans-serif;
-  letter-spacing:-.085em;
+  font:500 min(21vw,30vh)/.9 Oxanium,Inter,Arial,sans-serif;
+  letter-spacing:-.06em;
   margin:.18em 0 .22em -.055em;
 }
 .intro p {font-size:clamp(14px,1.29vw,23px);line-height:1.55;color:#c5c6cb;letter-spacing:-.025em}

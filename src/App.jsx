@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { SoundToggle } from './components/SoundToggle';
 import { startScrolling } from './core/scroll';
 import { SceneNavigation } from './components/SceneNavigation';
 import { projectLinks } from './core/navigation.mjs';
@@ -27,6 +28,7 @@ export function App() {
   return (
     <main style={layoutStyle}>
       <SceneNavigation/>
+      <SoundToggle src="/audio/cornfield-chase.mp3"/>
       <Flight/>
       <div id="work">
         {projectLinks.slice(1).map(({ id, title, distance }) =>

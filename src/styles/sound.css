@@ -1,0 +1,43 @@
+.sound-toggle {
+  position:fixed;
+  z-index:9;
+  right:max(1vw,env(safe-area-inset-right));
+  bottom:max(4svh,env(safe-area-inset-bottom));
+  width:44px;
+  height:44px;
+  display:grid;
+  place-items:center;
+  color:#f3f7ff;
+  border-radius:50%;
+  background:#070b1680;
+  border:1px solid #d6e5ff38;
+  touch-action:manipulation;
+}
+.sound-toggle:focus-visible {outline:2px solid #c5dcf8;outline-offset:4px}
+.sound-toggle span {
+  position:absolute;
+  right:0;
+  bottom:110%;
+  width:max-content;
+  padding:8px 12px;
+  border-radius:6px;
+  background:#090d17;
+  font-size:13px;
+}
+@media(max-width:1200px) {
+  .sound-toggle {right:max(4vw,env(safe-area-inset-right));bottom:max(2svh,env(safe-area-inset-bottom))}
+  .sound-toggle.above-links {bottom:calc(max(6svh,env(safe-area-inset-bottom)) + 52px)}
+}
+@media(max-width:1200px) and (min-aspect-ratio:20/19) {
+  .sound-toggle {bottom:calc(4svh + 46px)}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .sound-toggle {transition:transform .32s ease-out,color .2s,background .2s}
+  .sound-toggle[aria-pressed=true] path:nth-child(n+2) {
+    transform-origin:center;
+    animation:sound-bar .56s ease-in-out var(--delay,0s) infinite alternate;
+  }
+  .sound-toggle path:nth-child(3) {--delay:-.37s}
+  .sound-toggle path:nth-child(4) {--delay:-.17s}
+}
+@keyframes sound-bar {from{transform:scaleY(.35)}to{transform:scaleY(1.2)}}
