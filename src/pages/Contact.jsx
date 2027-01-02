@@ -6,7 +6,7 @@ import '../styles/contact.css';
 
 const socials = [
   ['GitHub','https://github.com/manu-k06'],
-  ['LinkedIn','https://linkedin.com/in/manu-k-rajan'],
+  ['LinkedIn','https://www.linkedin.com/in/manuk06/'],
   ['Instagram','https://instagram.com/manukraaj_']
 ];
 
